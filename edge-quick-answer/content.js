@@ -275,7 +275,7 @@
     }
     // Native <select> option text is available in the DOM even when menu is closed.
     // Needed for Moodle matching questions: Ordne zu / Zuordnung.
-    const dropdowns = [];
+    const dropdowns = [], dropdownOptions = [];
     for (const sel of document.querySelectorAll('select')) {
       if (dropdowns.length >= 18) break;
       const r = sel.getBoundingClientRect();
@@ -286,6 +286,7 @@
         sel.parentElement?.parentElement?.innerText || '').replace(/\s+/g,' ').trim().slice(0,210);
       const selected = sel.selectedOptions?.[0]?.textContent?.trim() || '';
       const options = Array.from(sel.options).map(o=>o.textContent.trim()).filter(Boolean).slice(0,40);
+      for (const o of options) if (!dropdownOptions.includes(o)) dropdownOptions.push(o);
       dropdowns.push(`ВЫПАДАЮЩИЙ СПИСОК ${dropdowns.length+1}: контекст=${label}; выбран=${selected}; варианты=[${options.join(' | ')}]`);
     }
     // Give every unlabeled choice a stable numeric index in top-to-bottom DOM order.
@@ -326,7 +327,7 @@
     const focusedText=focusRect ? visibleTextInRect(focusRect) : '';
     const pageText=focusedText || parts.join('\n').slice(0,10000);
     const title = document.title?.slice(0, 140) || '';
-    return {choices:numbered,focusRect, text: `${prefix}${area ? 'ТОЛЬКО ВЫДЕЛЕННАЯ ОБЛАСТЬ\n' : ''}ЗАГОЛОВОК: ${title}\nВИДИМЫЙ ТЕКСТ:\n${pageText}\n${numbered.length ? 'ВАРИАНТЫ В ТЕКУЩЕМ ПОРЯДКЕ НА СТРАНИЦЕ:\n' + numbered.map(v=>v.number+'. '+v.text).join('\n') : ''}\n${alts.length ? 'ПОДПИСИ ЭЛЕМЕНТОВ:\n' + alts.join('\n') : ''}\n${dropdowns.length ? 'ВАРИАНТЫ ВЫПАДАЮЩИХ СПИСКОВ:\n' + dropdowns.join('\n') : ''}`};
+    return {choices:numbered,dropdownOptions:dropdownOptions.slice(0,80),focusRect, text: `${prefix}${area ? 'ТОЛЬКО ВЫДЕЛЕННАЯ ОБЛАСТЬ\n' : ''}ЗАГОЛОВОК: ${title}\nВИДИМЫЙ ТЕКСТ:\n${pageText}\n${numbered.length ? 'ВАРИАНТЫ В ТЕКУЩЕМ ПОРЯДКЕ НА СТРАНИЦЕ:\n' + numbered.map(v=>v.number+'. '+v.text).join('\n') : ''}\n${alts.length ? 'ПОДПИСИ ЭЛЕМЕНТОВ:\n' + alts.join('\n') : ''}\n${dropdowns.length ? 'ВАРИАНТЫ ВЫПАДАЮЩИХ СПИСКОВ:\n' + dropdowns.join('\n') : ''}`};
   }
 
   function beginAreaSelect() {

@@ -3,7 +3,7 @@
 (()=>{
   const ALLOWED = new Set([
     'apiKey','apiKey2','apiKey3','groqKey','groqKey2','groqKey3',
-    'lunaToken','provider','model','mode','reasoning','quality','cacheEnabled',
+    'lunaToken','fastMode','provider','model','mode','reasoning','quality','cacheEnabled',
     'diagnostics','rememberType','groqFallback','context','qaDailyLimits', 'language','theme'
   ]);
   const FLAG = 'edge-quick-answer-secure-backup';
@@ -42,7 +42,7 @@
         out[key]=safe;
       } else if (key==='quality'){
         if(Number.isInteger(value)&&value>=40&&value<=100)out[key]=value;
-      } else if (['groqFallback','cacheEnabled','diagnostics','rememberType','context'].includes(key)){
+      } else if (['groqFallback','fastMode','cacheEnabled','diagnostics','rememberType','context'].includes(key)){
         if(typeof value==='boolean')out[key]=value;
       } else if(typeof value==='string'&&value.length<=4096){
         out[key]=value;

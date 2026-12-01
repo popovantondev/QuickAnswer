@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const defaults={language:'ru',theme:'system',apiKey:'',apiKey2:'',apiKey3:'',model:'gemini-3.5-flash-lite',provider:'auto',groqKey:'',groqKey2:'',groqKey3:'',lunaToken:'',mode:'auto',quality:82,cacheEnabled:true,diagnostics:false,rememberType:true,reasoning:'balanced'};
+const defaults={language:'ru',theme:'system',apiKey:'',apiKey2:'',apiKey3:'',model:'gemini-3.5-flash-lite',provider:'auto',groqKey:'',groqKey2:'',groqKey3:'',lunaToken:'',fastMode:false,mode:'auto',quality:82,cacheEnabled:true,diagnostics:false,rememberType:true,reasoning:'balanced'};
 const fields=Object.keys(defaults);
 const timers=new Map();let restoring=true;
 const t=key=>QA_I18N.t(key);
@@ -16,7 +16,7 @@ async function usage(){try{const {qaUsage={}}=await chrome.storage.local.get('qa
 for(const id of fields){const el=$(id);el.addEventListener('change',scheduleSave);el.addEventListener('input',scheduleSave);if(el.type==='password')el.addEventListener('blur',()=>{if(timers.has(id)){clearTimeout(timers.get(id));timers.delete(id);void saveField(id);}});}
 $('debug').addEventListener('click',()=>chrome.tabs.create({url:chrome.runtime.getURL('debug.html')}));
 $('resetSite').addEventListener('click',async()=>{try{const [tab]=await chrome.tabs.query({active:true,lastFocusedWindow:true});if(tab?.id){await chrome.storage.session.remove(['qaType_'+tab.id,'qaAnswer_'+tab.id]);status(t('sResetDone'),'good');}else status('Не найдена вкладка теста','bad');}catch(e){status(e.message,'bad');}});
-$('shortcuts').addEventListener('click',()=>chrome.tabs.create({url:'edge://extensions/shortcuts'}));
+$('shortcuts').addEventListener('click',()=>chrome.tabs.create({url:QA_I18N.shortcutsUrl()}));
 window.qaPrepareBackup=flushAll;
 window.qaAfterImport=restore;
 restore().catch(e=>status(t('loadError')+': '+e.message,'bad'));

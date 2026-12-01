@@ -9,7 +9,7 @@ const text=(p)=>fs.readFileSync(p,'utf8');
 const present=(p)=>fs.existsSync(p)&&fs.statSync(p).isFile();
 const manifest=JSON.parse(text(path.join(ext,'manifest.json')));
 check(manifest.manifest_version===3,'valid Manifest V3');
-check(manifest.version==='1.7.8','Edge version 1.7.8');
+check(manifest.version==='1.8.3','extension version 1.8.3');
 check(manifest.action?.default_popup==='popup.html','popup entry unchanged');
 const expected=['qa-dom-153','qa-shot-153','qa-mode-153','qa-region-153'];
 const mapped=['Ctrl+Shift+1','Ctrl+Shift+2','Ctrl+Shift+3','Ctrl+Shift+4'];
@@ -18,11 +18,12 @@ check(assigned.length===4,'Edge allowed maximum of 4 suggested shortcuts');
 for(let i=0;i<4;i++)check(manifest.commands[expected[i]]?.suggested_key?.windows===mapped[i],`preserved shortcut ${expected[i]}`);
 check(manifest.host_permissions?.includes('https://api.groq.com/*'),'Groq backend unchanged');
 check(manifest.host_permissions?.includes('https://generativelanguage.googleapis.com/*'),'Gemini backend unchanged');
+check(manifest.host_permissions?.includes('http://127.0.0.1:8765/*'),'local ChatGPT/Haiku bridge only on loopback');
 for(const sz of [16,32,48,128])check(fs.statSync(path.join(ext,`icons/icon${sz}.png`)).size>200,`icon ${sz}px`);
 check(text(path.join(ext,'icons/quickanswer.svg')).match(/#ff8a1f|#ff861c|#ffac36/i),'orange source icon');
 const ids={
- popup:['provider','mode','reasoning','status','stats','settingsTop','settings','dom','shot','region','desktop','retry','shortcuts'],
- settings:['language','theme','provider','mode','reasoning','status','apiKey','apiKey2','apiKey3','groqKey','groqKey2','groqKey3','lunaToken','quality','qualityLabel','rememberType','cacheEnabled','diagnostics','reqCount','lastTime','usageDetail','quotaRemaining','quotaWarning','model','debug','resetSite','shortcuts','backupPassword','backupConfirm','export','import','importFile','backupResult']
+ popup:['provider','mode','reasoning','fastMode','status','stats','settingsTop','settings','dom','shot','region','desktop','retry','shortcuts'],
+ settings:['language','theme','provider','mode','reasoning','fastMode','status','apiKey','apiKey2','apiKey3','groqKey','groqKey2','groqKey3','lunaToken','quality','qualityLabel','rememberType','cacheEnabled','diagnostics','reqCount','lastTime','usageDetail','quotaRemaining','quotaWarning','model','debug','resetSite','shortcuts','backupPassword','backupConfirm','export','import','importFile','backupResult']
 };
 for(const [name,required] of Object.entries(ids)){
  const html=text(path.join(ext,`${name}.html`));
@@ -35,7 +36,7 @@ for(const page of ['popup','settings','capture','debug']){
   if(!href.includes(':')&&!href.startsWith('data:'))check(present(path.join(ext,href)),`local asset ${page}: ${href}`);
  }
 }
-const loc=text(path.join(ext,'i18n.js')); const match=loc.match(/const catalogs=(\{[\s\S]*?\});\r?\n let current/);
+const loc=text(path.join(ext,'i18n.js')); const match=loc.match(/const catalogs=(\{[\s\S]*?\});\r?\n/);
 check(Boolean(match),'runtime i18n catalog parse');
 const translations=JSON.parse(match[1]);
 const langs=['ru','de','en']; const sourceKeys=Object.keys(translations.ru).sort();
@@ -58,4 +59,12 @@ const secretFiles=fs.readdirSync(ext).filter(x=>/\.(js|html|json|css)$/.test(x))
 secretFiles.push(path.join(ext,'companion/luna-bridge.js'));
 for(const file of secretFiles){const s=text(file);check(!/gsk_[a-zA-Z0-9]{25,}|AIza[a-zA-Z0-9_-]{30,}/.test(s),`no embedded provider keys: ${path.basename(file)}`);}
 check(!manifest.permissions.includes('debugger'),'no added debugger permission');
+// 1.8.3: added strings (Haiku, fast mode, browser-neutral texts) exist in all three languages.
+const extraBlock=loc.match(/const extra=\{([\s\S]*?)\n \};/);
+check(Boolean(extraBlock),'1.8.3 extra strings block');
+const extraKeys=l=>[...(extraBlock[1].match(new RegExp(`\\n  ${l}:\\{([\\s\\S]*?)\\}(?:,\\n|$)`))?.[1]||'').matchAll(/(\w+):'/g)].map(m=>m[1]).sort().join(',');
+check(extraKeys('ru').length>0&&extraKeys('ru')===extraKeys('de')&&extraKeys('ru')===extraKeys('en'),'1.8.3 strings: RU/DE/EN key parity');
+for(const name of ['popup','settings']){const html=text(path.join(ext,`${name}.html`));check(/value="haiku"/.test(html),`${name}: Claude Haiku selectable`);check(!/1\.7\.\d/.test(html.replace(/<!--[\s\S]*?-->/g,'')),`${name}: no hard-coded old version`);}
+check(!/edge:\/\/extensions\/shortcuts/.test(text(path.join(ext,'popup.js'))+text(path.join(ext,'settings.js'))),'shortcut page follows the browser (Edge or Chrome)');
+for(const f of ['START_LUNA.cmd','START_LUNA_HIDDEN.vbs'])check(!/(?<![A-Za-z])[A-Z]:\\/i.test(text(path.join(ext,'companion',f))),`companion/${f}: no machine-specific path`);
 console.log(`ALL PASSED: ${count} source/static checks. Edge/Windows live testing still required.`);

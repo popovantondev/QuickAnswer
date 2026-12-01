@@ -1,7 +1,7 @@
-name: Publish reviewed source Preview
+name: Publish reviewed extension release
 on:
   push:
-    tags: ['v1.7.8-desktop-0.1-preview']
+    tags: ['v1.8.*']
 permissions:
   contents: write
 jobs:
@@ -18,7 +18,12 @@ jobs:
       - run: node scripts/check-choice-map.mjs
       - run: node scripts/check-execution.mjs
       - run: python scripts/package-public.py
-      - name: Publish source archives
+      - name: Publish extension archive
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Edge 1.7.8 + Desktop 0.1 — Untested Windows Source Preview" --notes-file docs/release-notes.md --prerelease --verify-tag
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists; assets were uploaded by the maintainer."
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --title "Quick Answer $GITHUB_REF_NAME — Edge + Chrome" --notes-file docs/release-notes.md --verify-tag
+          fi

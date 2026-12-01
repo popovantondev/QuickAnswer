@@ -10,6 +10,7 @@ const SETTINGS = {
   groqKey: '',
   groqFallback: true,
   lunaToken: '',
+  fastMode: false,
   apiKey: '',
   mode: 'auto',
   quality: 82,
@@ -101,7 +102,8 @@ async function config() {
   const stored = await chrome.storage.local.get(Object.keys(SETTINGS));
   const cfg = {...SETTINGS, ...stored};
   cfg.model = ALLOWED_MODELS.has(cfg.model) ? cfg.model : SETTINGS.model;
-  cfg.provider = ['auto','groq','gemini','luna'].includes(cfg.provider) ? cfg.provider : 'auto';
+  cfg.provider = ['auto','groq','gemini','luna','haiku','race'].includes(cfg.provider) ? cfg.provider : 'auto';
+  cfg.fastMode = cfg.fastMode === true;
   cfg.mode = ['auto','kahoot','test'].includes(cfg.mode) ? cfg.mode : 'auto';
   cfg.reasoning = ['fast','balanced','deep'].includes(cfg.reasoning) ? cfg.reasoning : 'balanced';
   // Previous question content is no longer sent. Only quiz type is remembered.
@@ -300,6 +302,32 @@ function reconcileChoice(result, rawChoices) {
   return result;
 }
 
+// Matching questions: replace each answer with the exact entry of the page's drop-down list
+// (exact match, then unique containment, then best word overlap >= 60 %). Unknown text stays as is.
+function reconcilePairs(result, options) {
+  if (!result || !result.pairs?.length || !Array.isArray(options) || !options.length) return result;
+  const norm = normalizedAnswerText;
+  const list = options.map(o => ({text:o, n:norm(o)})).filter(o => o.n);
+  const words = s => new Set(s.split(' ').filter(w => w.length > 1));
+  const pairs = result.pairs.map(p => {
+    const n = norm(p.choice);
+    if (!n) return p;
+    let hit = list.find(o => o.n === n);
+    if (!hit) { const c = list.filter(o => o.n.includes(n) || (n.includes(o.n) && o.n.length >= 4)); if (c.length === 1) hit = c[0]; }
+    if (!hit) {
+      const a = words(n); let best = null, score = 0;
+      for (const o of list) {
+        const b = words(o.n); let common = 0; for (const w of a) if (b.has(w)) common++;
+        const s = common / Math.max(a.size, b.size, 1);
+        if (s > score) { score = s; best = o; }
+      }
+      if (best && score >= 0.6) hit = best;
+    }
+    return hit ? {...p, choice: hit.text.slice(0,180)} : p;
+  });
+  return {...result, pairs};
+}
+
 function formatAPIError(status, data) {
   const detail = String(data?.error?.message || '').slice(0, 240);
   if (status === 400) return `Ошибка API (400): ${detail || 'проверь модель и ключ'}`;
@@ -460,11 +488,11 @@ async function requestGroq(cfg, mode, source, rawText, jpegUrl, signal, tabId) {
 }
 
 // Crop at the image's native pixel resolution. Only the cropped area gets re-encoded.
-async function requestLuna(cfg, mode, source, rawText, jpegUrl, signal) {
+async function requestLuna(cfg, mode, source, rawText, jpegUrl, signal, engine='codex') {
   if (!cfg.lunaToken || cfg.lunaToken.trim().length < 16) {
     throw new Error('ChatGPT: вставь код подключения из окна ChatGPT Bridge в настройках.');
   }
-  const body = {mode, source, text: prioritizeQuizText(rawText), image: jpegUrl || null};
+  const body = {mode, source, engine, text: prioritizeQuizText(rawText), image: jpegUrl || null};
   let response;
   try {
     response = await fetch('http://127.0.0.1:8765/solve', {
@@ -511,7 +539,13 @@ async function cropJPEG(imageDataUrl, selection, quality) {
 
 // Credentials always live in chrome.storage.local (browser profile), NOT in the public install directory.
 function candidateProviders(cfg, afterProvider='') {
-  const types = (afterProvider || cfg.provider === 'auto') ? ['groq','gemini','luna'] : [cfg.provider];
+  if (afterProvider === 'race') afterProvider = 'haiku';
+  // Fast mode: ChatGPT and Haiku work in parallel (first answer wins); API keys stay as a fallback.
+  if (cfg.fastMode && !afterProvider && cfg.lunaToken?.trim()) {
+    const normal = candidateProviders({...cfg, fastMode:false});
+    return [{provider:'race',index:1}, ...normal.filter(x => x.provider !== 'luna' && x.provider !== 'haiku')];
+  }
+  const types = (afterProvider || cfg.provider === 'auto') ? ['groq','gemini','luna','haiku'] : [cfg.provider];
   const all = [];
   for (const p of types) {
     if (p === 'groq') for (let i=1;i<=3;i++) {
@@ -522,14 +556,14 @@ function candidateProviders(cfg, afterProvider='') {
       const key = String(cfg[i===1 ? 'apiKey' : 'apiKey'+i] || '').trim();
       if (key) all.push({provider:p,key,index:i});
     }
-    if (p === 'luna' && cfg.lunaToken?.trim()) all.push({provider:p,index:1});
+    if ((p === 'luna' || p === 'haiku' || p === 'race') && cfg.lunaToken?.trim()) all.push({provider:p,index:1});
   }
   // Re-evaluate via the NEXT provider, not merely another key on the same provider.
-  if (afterProvider) return all.filter(x=>types.indexOf(x.provider)>types.indexOf(afterProvider) || (afterProvider==='luna'&&x.provider==='groq'));
+  if (afterProvider) return all.filter(x=>types.indexOf(x.provider)>types.indexOf(afterProvider) || (afterProvider==='haiku'&&x.provider==='groq'));
   return all;
 }
-function statsName(p,cfg) { return p==='groq' ? GROQ_STATS : p==='gemini' ? cfg.model : 'gpt-6-luna'; }
-function providerDisplay(p,index) { return p==='groq' ? 'Groq '+index : p==='gemini' ? 'Gemini '+index : 'ChatGPT'; }
+function statsName(p,cfg) { return p==='groq' ? GROQ_STATS : p==='gemini' ? cfg.model : p==='haiku' ? 'claude-haiku' : p==='race' ? 'race' : 'gpt-6-luna'; }
+function providerDisplay(p,index) { return p==='groq' ? 'Groq '+index : p==='gemini' ? 'Gemini '+index : p==='haiku' ? 'Claude Haiku' : p==='race' ? 'ChatGPT + Haiku' : 'ChatGPT'; }
 function viableError(err) {
   return !['AbortError'].includes(err?.name) && (err?.httpStatus===undefined || [400,401,403,408,429].includes(err.httpStatus) || err.httpStatus>=500);
 }
@@ -541,6 +575,7 @@ async function runCascade(cfg, mode, source, rawText, jpeg, signal, tabId, after
   for (const item of candidates) {
     if (signal.aborted) break;
     const keyId=await digestKey(item.provider+':'+(item.key||cfg.lunaToken||''));
+    // (haiku and luna share the token, but provider is in the hash, so cooldowns stay separate)
     if(qaCooldown[keyId]>Date.now()){failures.push(providerDisplay(item.provider,item.index)+': временно пропускаю после лимита/ошибки');continue;}
     try {
       const c = {...cfg};
@@ -550,7 +585,7 @@ async function runCascade(cfg, mode, source, rawText, jpeg, signal, tabId, after
         ? await requestGroq(c,mode,source,rawText,jpeg,signal,tabId)
         : item.provider==='gemini'
           ? await requestGemini(c,mode,source,rawText,jpeg,signal,tabId,false)
-          : await requestLuna(c,mode,source,rawText,jpeg,signal);
+          : await requestLuna(c,mode,source,rawText,jpeg,signal,item.provider==='haiku'?'haiku':item.provider==='race'?'race':'codex');
       if (answer.answer === 'НЕВИДНО' && answer.pairs.length===0 && candidates.length>1 && signal.aborted===false) {
         failures.push(providerDisplay(item.provider,item.index)+': не разобрал вопрос');
         continue;
@@ -608,11 +643,11 @@ async function perform(tabId,type,rect,options={}) {
   const started=Date.now();let controller,timer;
   try {
     const cfg=await config();
-    let jpeg=null,rawText='',rawChoices=[],tabUrl='',source='',mode='auto';
+    let jpeg=null,rawText='',rawChoices=[],rawOptions=[],tabUrl='',source='',mode='auto';
     if (options.previous) {
       const previous=(await chrome.storage.session.get('qaInput_'+tabId))['qaInput_'+tabId];
       if (!previous || Date.now()-previous.at>900000) throw new Error('Предыдущий вопрос уже не сохранён. Сними новый.');
-      ({jpeg,rawText,rawChoices=[],tabUrl,source,mode}=previous);
+      ({jpeg,rawText,rawChoices=[],rawOptions=[],tabUrl,source,mode}=previous);
     } else if (options.external) {
       jpeg=options.external;
       rawText='';source='ОКНО / ЭКРАН WINDOWS';tabUrl='extension://external';
@@ -623,7 +658,7 @@ async function perform(tabId,type,rect,options={}) {
       const tab=await chrome.tabs.get(tabId);tabUrl=tab.url||'';
       if (type==='dom') {
         const extracted=await pageMessage(tabId,{type:'QA_EXTRACT'});
-        rawText=extracted?.text||'';rawChoices=extracted?.choices||[];
+        rawText=extracted?.text||'';rawChoices=extracted?.choices||[];rawOptions=extracted?.dropdownOptions||[];
         if (rawText.trim().length<20) throw new Error('Мало текста. Нажми Ctrl+Shift+2 для скриншота.');
         if (!(await show(tabId,'loading',{text:'Читаю вопрос…'}))) throw new Error('Не удалось показать ответ поверх вкладки. Проверь доступ к сайту.');
       } else {
@@ -635,6 +670,7 @@ async function perform(tabId,type,rect,options={}) {
           const extracted=await pageMessage(tabId,{type:'QA_EXTRACT',rect:rect||null});
           rawText=extracted?.text||'';
           rawChoices=extracted?.choices||[];
+          rawOptions=extracted?.dropdownOptions||[];
           if (!rect && cfg.mode!=='kahoot' && !/(?:^|\.)kahoot\.(?:it|com)$/.test(new URL(tabUrl).hostname)
               && rawChoices.length>=2) focusRect=extracted?.focusRect||null;
         } catch (_) { /* JPEG itself remains available if DOM extraction fails. */ }
@@ -650,7 +686,7 @@ async function perform(tabId,type,rect,options={}) {
       mode=await getQuizMode(cfg,tabId,rawText,tabUrl);
     }
     const chosenMode=mode;
-    const fingerprint=await digestKey(['v173',source,cfg.mode,cfg.provider,rawText.length>75?rawText:jpeg||'',JSON.stringify(rawChoices),rect?.width||'',rect?.height||''].join('|'));
+    const fingerprint=await digestKey(['v173',source,cfg.mode,cfg.provider,cfg.fastMode,rawText.length>75?rawText:jpeg||'',JSON.stringify(rawChoices),rect?.width||'',rect?.height||''].join('|'));
     const answerKey='qaAnswer_'+tabId;
     if (cfg.cacheEnabled && !options.previous) {
       const saved=(await chrome.storage.session.get(answerKey))[answerKey];
@@ -666,14 +702,14 @@ async function perform(tabId,type,rect,options={}) {
     controller=new AbortController();timer=setTimeout(()=>controller.abort(),remaining);
     if(!options.previous) {
       // Session storage is volatile: no questions are uploaded anywhere except selected provider.
-      try {await chrome.storage.session.set({['qaInput_'+tabId]:{jpeg,rawText,rawChoices,tabUrl,source,mode,at:Date.now()}});}catch(_){}
+      try {await chrome.storage.session.set({['qaInput_'+tabId]:{jpeg,rawText,rawChoices,rawOptions,tabUrl,source,mode,at:Date.now()}});}catch(_){}
     }
     acknowledge({ok:true,started:true});
     await chrome.storage.session.set({lastStatus:{tabId,kind:'loading',text:'Обрабатываю вопрос…',at:Date.now()}});
     await storeDiagnostic(cfg,{source,mode,tabUrl,choices:rawChoices,rawText:rawText.slice(0,14000),jpeg:jpeg?.length<3000000?jpeg:null});
     const before=Date.now();
     const outcome=await runCascade(cfg,chosenMode,source,rawText,jpeg,controller.signal,tabId,options.afterProvider||'');
-    const result=reconcileChoice(outcome.answer,rawChoices);
+    const result=reconcilePairs(reconcileChoice(outcome.answer,rawChoices),rawOptions);
     await rememberQuiz(cfg,tabId,tabUrl,result);
     await recordResponseTime(statsName(outcome.used,cfg),Date.now()-before);
     await badge(tabId,'OK','#218C5E');

@@ -6,6 +6,7 @@
 *Backup*.json
 *ENCRYPTED*.json
 *pairing-token*
+node-path.txt
 *.pem
 *.p12
 *.key

@@ -345,3 +345,11 @@ body[data-theme="dark"] .priority-models .model-row > span:not(.model-num):not(.
 body[data-theme="dark"] #settings-keys .two h3 {
   color: #f1f5fb !important;
 }
+
+/* 1.8.3 — Claude Haiku glyph, multi-line checkbox rows */
+.model-glyph.haiku {font-size:20px; background:#d97757; color:#fff8f2;}
+body[data-theme=light] .model-glyph.haiku {background:#c96442; color:#fff;}
+.checkrow {align-items:flex-start;}
+.checkrow input[type=checkbox] {flex-shrink:0; margin-top:3px;}
+body[data-theme=dark] .sidebar-brand strong { color:#eef3fa; }
+body[data-theme=light] .sidebar-brand strong { color:#17243a; }

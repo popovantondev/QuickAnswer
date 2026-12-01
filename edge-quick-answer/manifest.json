@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Edge Quick Answer",
   "short_name": "Quick Answer",
-  "version": "1.7.8",
-  "description": "Quick Answer 1.7.8 · fixes dark-theme model label contrast, RU/DE/EN.",
+  "version": "1.8.3",
+  "description": "Quick Answer 1.8.3 · ChatGPT (Codex) and Claude Haiku via local bridge, fast mode, RU/DE/EN.",
   "permissions": [
     "activeTab",
     "scripting",
@@ -64,5 +64,6 @@
       "description": "Повторить последний вопрос другой моделью"
     }
   },
-  "version_name": "1.7.8 Contrast Fix"
+  "version_name": "1.8.3 Fast mode"
 }
+
