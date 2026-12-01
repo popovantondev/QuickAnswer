@@ -12,8 +12,8 @@ version = json.loads((root / 'edge-quick-answer/manifest.json').read_text(encodi
 tracked = subprocess.check_output(['git', 'ls-files', '-z'], cwd=root).decode().strip('\0').split('\0')
 out = root / 'dist'
 out.mkdir(exist_ok=True)
-for old in out.glob('*'):
-    old.unlink()
+if any(out.iterdir()):
+    raise SystemExit('dist/ is not empty: move the old archives away first.')
 
 
 def pack(name, files):

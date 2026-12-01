@@ -41,7 +41,20 @@
   },
   "help_url": "https://popovantondev.github.io/QuickAnswer/Guide-{lang}.html",
   "feedback_url": "https://github.com/popovantondev/QuickAnswer/issues/new",
-  "assets": [],
+  "assets": [
+    {
+      "name": "QuickAnswer-Extension-1.8.3.zip",
+      "size": 101151,
+      "sha256": "b719ca9df11411bc1aa466d534901847cdd5653709a1de746b448f2d240cb99d",
+      "url": "https://github.com/popovantondev/QuickAnswer/releases/download/v1.8.3/QuickAnswer-Extension-1.8.3.zip"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 99,
+      "sha256": "304f634ac0a5942f8f038ca6b88844fece446721c05558a0a86b26b84e7bd718",
+      "url": "https://github.com/popovantondev/QuickAnswer/releases/download/v1.8.3/SHA256SUMS.txt"
+    }
+  ],
   "downloads": [],
   "checksums": [
     "SHA256SUMS.txt"
