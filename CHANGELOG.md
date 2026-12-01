@@ -15,7 +15,7 @@
 - **⚡ Fast answer = all four at once:** Groq, Gemini and the bridge (ChatGPT + Haiku inside it) start together, the first usable answer wins and the others are cancelled. Cancelled requests are not counted in the statistics.
 - **AUTO mode in the bridge:** the model itself decides whether a page is a Kahoot quiz or an ordinary test. If a model answers a Kahoot question with tile numbers, they are turned into colours (1 red, 2 blue, 3 yellow, 4 green).
 - **Clearer errors:** with “ChatGPT only” or “Haiku only” selected and the bridge not running, the message says so instead of “no keys”.
-- **For local helper programs:** the bridge accepts `POST /solve` without a browser origin when the connection code is supplied (used by Quick Answer Desktop); browsers always send an origin, so websites cannot use this path. A raw mode lets a helper bring its own instructions.
+- **For local helper programs:** the bridge accepts `POST /solve` without a browser origin when the connection code is supplied (used by Quick Answer Desktop); browsers always send an origin, so websites cannot use this path.
 - Even frames of the settings sidebar, calmer colour of the error toast.
 
 ## Extension 1.8.3 — Edge + Chrome

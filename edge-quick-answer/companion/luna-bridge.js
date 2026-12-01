@@ -119,20 +119,14 @@ class CodexSession {
     this.queue=operation.catch(()=>{});
     return operation;
   }
-  // Raw mode for local helper apps: the caller brings its own instructions; no quiz system prompt, no image.
-  raw(s) {
-    const operation=this.queue.then(()=>this._solve(null,`${s.system}\n\n${s.text}`));
-    this.queue=operation.catch(()=>{});
-    return operation;
-  }
-  async _solve(message, rawText) {
+  async _solve(message) {
     await this.start();
     // Fresh dialog every 3 questions: old questions never pile up in the context.
     if ((this.solved||0)>=3 || !this.threadId) await this.newThread();
     this.solved=(this.solved||0)+1;
-    const userText=rawText!==undefined ? rawText : `${system}\n${modeLine(message)}\nВОПРОС И ВАРИАНТЫ:\n${message.text||'(нет дополнительного текста)'}\nПроанализируй текущий вопрос. Только объект JSON, без Markdown.`;
+    const userText=`${system}\n${modeLine(message)}\nВОПРОС И ВАРИАНТЫ:\n${message.text||'(нет дополнительного текста)'}\nПроанализируй текущий вопрос. Только объект JSON, без Markdown.`;
     const input=[{type:'text',text:userText,text_elements:[]}];
-    if(message?.image) input.push({type:'image',url:message.image});
+    if(message.image) input.push({type:'image',url:message.image});
     const started=await this.rpc('turn/start',{
       threadId:this.threadId,input,model:'gpt-6-luna',effort:process.env.QA_EFFORT||'low', // 'minimal' is rejected by gpt-6-luna; 'none' is the lowest
       sandboxPolicy:{type:'readOnly'},approvalPolicy:'never'
@@ -172,42 +166,22 @@ const CLAUDE_BIN=findClaude();
 // Speed: one spare `claude` process is started in advance, so the ~1-2 s of CLI start-up is already paid
 // when a question arrives. The spare is replaced right after each answer.
 let warmClaude=null;
-function spawnClaude(sys=system, extra=[]) {
+function spawnClaude() {
   const cwd=path.join(userDir,'empty-workspace'); fs.mkdirSync(cwd,{recursive:true});
   const proc=spawn(CLAUDE_BIN,['-p','--model','haiku','--input-format','stream-json','--output-format','stream-json','--verbose',
-    '--tools','','--no-session-persistence',...extra,'--system-prompt',sys],{cwd,windowsHide:true,stdio:['pipe','pipe','pipe'],env:{...process.env}});
+    '--tools','','--no-session-persistence','--system-prompt',system],{cwd,windowsHide:true,stdio:['pipe','pipe','pipe'],env:{...process.env}});
   const h={proc,dead:false};
   proc.on('exit',()=>{h.dead=true;}); proc.on('error',()=>{h.dead=true;}); proc.stderr.on('data',()=>{});
   proc.stdin.on('error',()=>{});
   return h;
 }
 function prewarmClaude() { if(!warmClaude||warmClaude.dead) warmClaude=spawnClaude(); }
-// Raw mode: one spare claude per caller system prompt (max 3), like the quiz spare above.
-const RAW_FLAGS=['--effort','low','--settings','{"alwaysThinkingEnabled":false}'];
-const warmRaw=new Map();
-function rawClaude(sys) {
-  const key=crypto.createHash('sha1').update(sys).digest('hex');
-  let h=warmRaw.get(key); warmRaw.delete(key);
-  if(!h||h.dead) h=spawnClaude(sys,RAW_FLAGS);
-  const refill=()=>{ if(warmRaw.size>=3) warmRaw.delete(warmRaw.keys().next().value); warmRaw.set(key,spawnClaude(sys,RAW_FLAGS)); };
-  return {h,refill};
-}
-function rawHaiku(s) {
-  const {h,refill}=rawClaude(s.system);
-  return runClaude(h,[{type:'text',text:s.text}],refill);
-}
 function solveHaiku(message) {
-  const h=(warmClaude&&!warmClaude.dead)?warmClaude:spawnClaude(); warmClaude=null;
-  const content=[];
-  if(message.image) content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:message.image.slice(message.image.indexOf(',')+1)}});
-  content.push({type:'text',text:`${modeLine(message)}\nВОПРОС И ВАРИАНТЫ:\n${message.text||'(нет дополнительного текста)'}\nПроанализируй текущий вопрос. Только объект JSON, без Markdown.`});
-  return runClaude(h,content,prewarmClaude);
-}
-function runClaude(h, content, rewarm) {
   return new Promise((resolve,reject)=>{
+    const h=(warmClaude&&!warmClaude.dead)?warmClaude:spawnClaude(); warmClaude=null;
     const proc=h.proc;
     let out='',result='',done=false;
-    const finish=(err,val)=>{ if(done)return; done=true; clearTimeout(timer); try{proc.kill();}catch(_){} setTimeout(rewarm,300); err?reject(err):resolve(val); };
+    const finish=(err,val)=>{ if(done)return; done=true; clearTimeout(timer); try{proc.kill();}catch(_){} setTimeout(prewarmClaude,300); err?reject(err):resolve(val); };
     const timer=setTimeout(()=>finish(new Error('Haiku не ответил за 14 секунд.')),14000);
     proc.on('error',e=>finish(new Error('Не удалось запустить Claude CLI: '+e.message)));
     proc.stdout.on('data',b=>{
@@ -221,6 +195,9 @@ function runClaude(h, content, rewarm) {
       }
     });
     proc.on('exit',()=>finish(new Error('Claude CLI завершился без ответа. Проверь вход в подписку (claude /login).')));
+    const content=[];
+    if(message.image) content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:message.image.slice(message.image.indexOf(',')+1)}});
+    content.push({type:'text',text:`${modeLine(message)}\nВОПРОС И ВАРИАНТЫ:\n${message.text||'(нет дополнительного текста)'}\nПроанализируй текущий вопрос. Только объект JSON, без Markdown.`});
     proc.stdin.write(JSON.stringify({type:'user',message:{role:'user',content}})+'\n');
     proc.stdin.end();
   });
@@ -275,17 +252,7 @@ const server=http.createServer(async(req,res)=>{
       if(data.length>5500000) throw new Error('Скриншот слишком большой (больше 4 МБ JPEG).');
     }
     const input=JSON.parse(data);
-    if(input.task==='raw'){
-      // Raw mode (local helper apps): own system prompt, raw model text back; engine race = ChatGPT + Haiku, first wins.
-      if(typeof input.system!=='string'||typeof input.text!=='string'||!input.text.trim()) throw new Error('Мост: режиму raw нужны system и text.');
-      const s={system:input.system.slice(0,8000),text:input.text.slice(0,11500)};
-      const answer=input.engine==='haiku' ? await rawHaiku(s)
-        : input.engine==='luna' ? await codex.raw(s)
-        : await Promise.any([codex.raw(s),rawHaiku(s)]).catch(e=>{throw new Error(String(e?.errors?.[0]?.message||e.message))});
-      json(res,200,{answer,task:'raw'},origin);
-      return;
-    }
-    if(!['test','kahoot','auto'].includes(input.mode))throw new Error('Мост: неизвестный режим «'+String(input.mode).slice(0,20)+'».');
+    if(!['test','kahoot','auto'].includes(input.mode)) throw new Error('Мост: неизвестный режим «'+String(input.mode).slice(0,20)+'».');
     if(typeof input.text!=='string') throw new Error('Мост: нет текста вопроса.');
     if(input.image!==null && input.image!==undefined && (typeof input.image!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(input.image))) {
         throw new Error('Мост: снимок не в формате JPEG.');
