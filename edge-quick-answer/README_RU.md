@@ -1,8 +1,8 @@
-# Quick Answer 1.8.3 — Edge и Chrome
+# Quick Answer 1.8.4 — Edge и Chrome
 
-Текущая версия расширения: **1.8.3**. Разделы ниже содержат исторические заметки 1.6–1.7.8.
+Текущая версия расширения: **1.8.4**. Разделы ниже содержат исторические заметки 1.6–1.7.8.
 
-[Выпуск и контрольные суммы](https://github.com/popovantondev/QuickAnswer/releases/tag/v1.8.3) · [Руководство RU](https://popovantondev.github.io/QuickAnswer/Guide-ru.html) · [Все изменения](../CHANGELOG.md)
+[Выпуск и контрольные суммы](https://github.com/popovantondev/QuickAnswer/releases/tag/v1.8.4) · [Руководство RU](https://popovantondev.github.io/QuickAnswer/Guide-ru.html) · [Все изменения](../CHANGELOG.md)
 
 - **Edge и Chrome.** Одна и та же папка загружается в `edge://extensions` и `chrome://extensions` (режим разработчика → «Загрузить распакованное»). Обновление — «Перезагрузить», расширение не удалять.
 - **ChatGPT и Claude Haiku по подписке.** Мост `companion/luna-bridge.js` (только 127.0.0.1:8765): Codex CLI (`codex login`) и Claude Code (`claude /login`), без API-ключей. Запуск без окна — `companion/START_LUNA_HIDDEN.vbs`, остановка — `STOP_LUNA.vbs`. Код подключения — в `%LOCALAPPDATA%\EdgeQuickAnswer\luna-pairing-token.txt`, вставить в настройки. Портативный Node.js: его папку одной строкой в `companion/node-path.txt`.

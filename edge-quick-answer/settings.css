@@ -353,3 +353,11 @@ body[data-theme=light] .model-glyph.haiku {background:#c96442; color:#fff;}
 .checkrow input[type=checkbox] {flex-shrink:0; margin-top:3px;}
 body[data-theme=dark] .sidebar-brand strong { color:#eef3fa; }
 body[data-theme=light] .sidebar-brand strong { color:#17243a; }
+
+/* 1.8.4 — even sidebar frames: one colour on all four sides (1.7.5 left the left edge transparent) */
+.sidebar nav a, body[data-theme=light] .sidebar nav a, body[data-theme=dark] .sidebar nav a { border:1px solid transparent !important; outline:0 !important; }
+.sidebar nav a:hover, .sidebar nav a:focus-visible,
+body[data-theme=light] .sidebar nav a:hover, body[data-theme=light] .sidebar nav a:focus-visible { border-color:#ebc6a6 !important; }
+body[data-theme=light] .sidebar nav a.active, body[data-theme=light] .sidebar nav a.active:hover { border-color:#d4a47f !important; }
+body[data-theme=dark] .sidebar nav a:hover, body[data-theme=dark] .sidebar nav a:focus-visible { border-color:#3a4a62 !important; }
+body[data-theme=dark] .sidebar nav a.active, body[data-theme=dark] .sidebar nav a.active:hover { border-color:#5a6a83 !important; }

@@ -14,7 +14,7 @@ Das Repository enthält keine JavaScript-Frameworks, Schriften oder Modellgewich
 
 ## Daten und Zugangsdaten
 
-Die Edge-Erweiterung speichert Zugangsdaten im lokalen Edge-Profil; im Quellarchiv werden keine Zugangsdaten mitgeliefert. Eine separate verschlüsselte Sicherung kann vom Benutzer exportiert werden; legen Sie sie nicht in der Versionsverwaltung ab. Windows Desktop verschlüsselt einzelne Schlüssel per DPAPI CurrentUser in `%LOCALAPPDATA%\QuickAnswerDesktop\settings.json`; andere Prozesse desselben angemeldeten Benutzers können dennoch darauf zugreifen. Die Anwendung schützt nicht vor einem kompromittierten Windows-Konto.
+Die Edge-Erweiterung speichert Zugangsdaten im lokalen Edge-Profil; im Quellarchiv werden keine Zugangsdaten mitgeliefert. Eine separate verschlüsselte Sicherung kann vom Benutzer exportiert werden; legen Sie sie nicht in der Versionsverwaltung ab. Windows Desktop verschlüsselt einzelne Schlüssel per DPAPI CurrentUser in `%LOCALAPPDATA%\QuickAnswerDesktop\settings.json`; andere Prozesse desselben angemeldeten Benutzers können dennoch darauf zugreifen. Die Anwendung schützt nicht vor einem kompromittierten Windows-Konto. Beim ersten Start kann Windows Desktop Ihre Groq-/Gemini-Schlüssel aus dem Speicher der Erweiterung in Edge oder Chrome übernehmen (nur lesend, einmalig; danach liegen sie nur in der DPAPI-geschützten Datei). Schlüssel und der Verbindungscode der Bridge werden nie ins Protokoll geschrieben. Die Desktop-EXE ist nicht code-signiert.
 
 Zur Beantwortung gesendete Texte und JPEG-Screenshots werden dem gewählten Drittanbieter offengelegt. Das Projekt erhebt keine Statistik und speichert Screenshots standardmäßig nicht. Beachten Sie den Datenschutz und die Regeln Ihrer Schule oder Hochschule.
 

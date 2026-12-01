@@ -14,7 +14,7 @@ The repository bundles no third-party JavaScript frameworks, fonts, or model wei
 
 ## Data and credentials
 
-The Edge extension stores credentials in the local Edge profile; no credentials are shipped in the source archive. A separate encrypted backup can be exported by the user; do not commit it. Windows Desktop encrypts individual keys using DPAPI CurrentUser into `%LOCALAPPDATA%\QuickAnswerDesktop\settings.json`; other processes running as the same logged-in user may still have access. The application cannot protect against a compromised Windows account.
+The Edge extension stores credentials in the local Edge profile; no credentials are shipped in the source archive. A separate encrypted backup can be exported by the user; do not commit it. Windows Desktop encrypts individual keys using DPAPI CurrentUser into `%LOCALAPPDATA%\QuickAnswerDesktop\settings.json`; other processes running as the same logged-in user may still have access. The application cannot protect against a compromised Windows account. On first start Windows Desktop can copy your Groq/Gemini keys from the extension's storage in Edge or Chrome (read-only, once; the keys are then kept only in the DPAPI-protected file). It never writes keys or the bridge connection code to its log. The Desktop EXE is not code-signed.
 
 Text and JPEG screenshots sent for inference are disclosed to the selected third-party provider. The project does not collect analytics and does not save screenshots by default. Users must respect data privacy and the rules of their school or university.
 

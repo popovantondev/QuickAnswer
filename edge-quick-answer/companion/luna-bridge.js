@@ -27,6 +27,13 @@ const system = [
   'Объясняй одной короткой фразой по-русски. Для Kahoot answer только цвет КРАСНЫЙ/СИНИЙ/ЖЁЛТЫЙ/ЗЕЛЁНЫЙ, explanation пустая.',
   'Не отвечай НЕВИДНО, если вопрос и ответы читаются. Не используй внешние инструменты, файлы, команды или браузер.'
 ].join(' ');
+// Mode line for both engines. AUTO (unknown site): the model decides Kahoot vs test itself.
+function modeLine(message) {
+  const source=message.image ? 'JPEG' : 'ТЕКСТ';
+  if (message.mode==='kahoot') return `РЕЖИМ: KAHOOT — answer только цвет плитки: КРАСНЫЙ / СИНИЙ / ЖЁЛТЫЙ / ЗЕЛЁНЫЙ (не номер), explanation пустая. ИСТОЧНИК: ${source}`;
+  if (message.mode==='auto') return `РЕЖИМ: АВТО — сам определи: Kahoot (цветные плитки) или обычный тест; добавь поле quizMode: "kahoot" или "test". Если Kahoot — answer ТОЛЬКО цвет КРАСНЫЙ / СИНИЙ / ЖЁЛТЫЙ / ЗЕЛЁНЫЙ (не номер), explanation пустая. ИСТОЧНИК: ${source}`;
+  return `РЕЖИМ: TEST. ИСТОЧНИК: ${source}`;
+}
 class CodexSession {
   constructor() {
     this.pending=new Map(); this.counter=0; this.threadId=null;
@@ -112,15 +119,20 @@ class CodexSession {
     this.queue=operation.catch(()=>{});
     return operation;
   }
-  async _solve(message) {
+  // Raw mode for local helper apps: the caller brings its own instructions; no quiz system prompt, no image.
+  raw(s) {
+    const operation=this.queue.then(()=>this._solve(null,`${s.system}\n\n${s.text}`));
+    this.queue=operation.catch(()=>{});
+    return operation;
+  }
+  async _solve(message, rawText) {
     await this.start();
     // Fresh dialog every 3 questions: old questions never pile up in the context.
     if ((this.solved||0)>=3 || !this.threadId) await this.newThread();
     this.solved=(this.solved||0)+1;
-    const mode=message.mode==='kahoot'?'kahoot':'test';
-    const userText=`${system}\nРЕЖИМ: ${mode.toUpperCase()}. ИСТОЧНИК: ${message.source==='DOM'?'ТЕКСТ':'JPEG'}\nВОПРОС И ВАРИАНТЫ:\n${message.text||'(нет дополнительного текста)'}\nПроанализируй текущий вопрос. Только объект JSON, без Markdown.`;
+    const userText=rawText!==undefined ? rawText : `${system}\n${modeLine(message)}\nВОПРОС И ВАРИАНТЫ:\n${message.text||'(нет дополнительного текста)'}\nПроанализируй текущий вопрос. Только объект JSON, без Markdown.`;
     const input=[{type:'text',text:userText,text_elements:[]}];
-    if(message.image) input.push({type:'image',url:message.image});
+    if(message?.image) input.push({type:'image',url:message.image});
     const started=await this.rpc('turn/start',{
       threadId:this.threadId,input,model:'gpt-6-luna',effort:process.env.QA_EFFORT||'low', // 'minimal' is rejected by gpt-6-luna; 'none' is the lowest
       sandboxPolicy:{type:'readOnly'},approvalPolicy:'never'
@@ -160,22 +172,42 @@ const CLAUDE_BIN=findClaude();
 // Speed: one spare `claude` process is started in advance, so the ~1-2 s of CLI start-up is already paid
 // when a question arrives. The spare is replaced right after each answer.
 let warmClaude=null;
-function spawnClaude() {
+function spawnClaude(sys=system, extra=[]) {
   const cwd=path.join(userDir,'empty-workspace'); fs.mkdirSync(cwd,{recursive:true});
   const proc=spawn(CLAUDE_BIN,['-p','--model','haiku','--input-format','stream-json','--output-format','stream-json','--verbose',
-    '--tools','','--no-session-persistence','--system-prompt',system],{cwd,windowsHide:true,stdio:['pipe','pipe','pipe'],env:{...process.env}});
+    '--tools','','--no-session-persistence',...extra,'--system-prompt',sys],{cwd,windowsHide:true,stdio:['pipe','pipe','pipe'],env:{...process.env}});
   const h={proc,dead:false};
   proc.on('exit',()=>{h.dead=true;}); proc.on('error',()=>{h.dead=true;}); proc.stderr.on('data',()=>{});
   proc.stdin.on('error',()=>{});
   return h;
 }
 function prewarmClaude() { if(!warmClaude||warmClaude.dead) warmClaude=spawnClaude(); }
+// Raw mode: one spare claude per caller system prompt (max 3), like the quiz spare above.
+const RAW_FLAGS=['--effort','low','--settings','{"alwaysThinkingEnabled":false}'];
+const warmRaw=new Map();
+function rawClaude(sys) {
+  const key=crypto.createHash('sha1').update(sys).digest('hex');
+  let h=warmRaw.get(key); warmRaw.delete(key);
+  if(!h||h.dead) h=spawnClaude(sys,RAW_FLAGS);
+  const refill=()=>{ if(warmRaw.size>=3) warmRaw.delete(warmRaw.keys().next().value); warmRaw.set(key,spawnClaude(sys,RAW_FLAGS)); };
+  return {h,refill};
+}
+function rawHaiku(s) {
+  const {h,refill}=rawClaude(s.system);
+  return runClaude(h,[{type:'text',text:s.text}],refill);
+}
 function solveHaiku(message) {
+  const h=(warmClaude&&!warmClaude.dead)?warmClaude:spawnClaude(); warmClaude=null;
+  const content=[];
+  if(message.image) content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:message.image.slice(message.image.indexOf(',')+1)}});
+  content.push({type:'text',text:`${modeLine(message)}\nВОПРОС И ВАРИАНТЫ:\n${message.text||'(нет дополнительного текста)'}\nПроанализируй текущий вопрос. Только объект JSON, без Markdown.`});
+  return runClaude(h,content,prewarmClaude);
+}
+function runClaude(h, content, rewarm) {
   return new Promise((resolve,reject)=>{
-    const h=(warmClaude&&!warmClaude.dead)?warmClaude:spawnClaude(); warmClaude=null;
     const proc=h.proc;
     let out='',result='',done=false;
-    const finish=(err,val)=>{ if(done)return; done=true; clearTimeout(timer); try{proc.kill();}catch(_){} setTimeout(prewarmClaude,300); err?reject(err):resolve(val); };
+    const finish=(err,val)=>{ if(done)return; done=true; clearTimeout(timer); try{proc.kill();}catch(_){} setTimeout(rewarm,300); err?reject(err):resolve(val); };
     const timer=setTimeout(()=>finish(new Error('Haiku не ответил за 14 секунд.')),14000);
     proc.on('error',e=>finish(new Error('Не удалось запустить Claude CLI: '+e.message)));
     proc.stdout.on('data',b=>{
@@ -189,10 +221,6 @@ function solveHaiku(message) {
       }
     });
     proc.on('exit',()=>finish(new Error('Claude CLI завершился без ответа. Проверь вход в подписку (claude /login).')));
-    const mode=message.mode==='kahoot'?'kahoot':'test';
-    const content=[];
-    if(message.image) content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:message.image.slice(message.image.indexOf(',')+1)}});
-    content.push({type:'text',text:`РЕЖИМ: ${mode.toUpperCase()}. ИСТОЧНИК: ${message.source==='DOM'?'ТЕКСТ':'JPEG'}\nВОПРОС И ВАРИАНТЫ:\n${message.text||'(нет дополнительного текста)'}\nПроанализируй текущий вопрос. Только объект JSON, без Markdown.`});
     proc.stdin.write(JSON.stringify({type:'user',message:{role:'user',content}})+'\n');
     proc.stdin.end();
   });
@@ -206,14 +234,34 @@ function json(res,status,obj,origin='') {
   res.end(JSON.stringify(obj));
 }
 function allowedOrigin(origin) { return /^((chrome|edge)-extension):\/\/[a-z0-9]{16,64}$/.test(origin); }
+// Auto-pairing: an unpacked extension's ID is derived from its folder path (SHA-256, first 32 hex → a..p).
+// The bridge lives in <extension>/companion, so it can compute the ONE extension allowed to fetch the code.
+function unpackedExtensionId(dir) {
+  const bytes=process.platform==='win32' ? Buffer.from(dir,'utf16le') : Buffer.from(dir,'utf8');
+  return crypto.createHash('sha256').update(bytes).digest('hex').slice(0,32).replace(/[0-9a-f]/g,c=>String.fromCharCode(97+parseInt(c,16)));
+}
+const ownExtensionId=unpackedExtensionId(path.resolve(__dirname,'..'));
+const extraIds=String(process.env.QA_EXTENSION_IDS||'').split(',').map(s=>s.trim()).filter(s=>/^[a-p]{32}$/.test(s));
+const pairOrigins=new Set([ownExtensionId,...extraIds].flatMap(id=>[`chrome-extension://${id}`,`edge-extension://${id}`]));
 const server=http.createServer(async(req,res)=>{
   const host=req.headers.host;
   if(host!==`127.0.0.1:${PORT}`){json(res,403,{error:'Bad host'});return;}
   const origin=String(req.headers.origin||'');
-  if(!allowedOrigin(origin)){json(res,403,{error:'Only browser extension origins are allowed'});return;}
+  // A local program (Quick Answer Desktop) sends NO Origin header, only the pairing code.
+  // A browser always adds Origin to POST requests (and Sec-Fetch-*), so websites cannot take this path.
+  const localClient=origin==='';
+  if(localClient){
+    if(req.headers['sec-fetch-site']||req.headers['sec-fetch-mode']){json(res,403,{error:'Only browser extension origins are allowed'});return;}
+    if(req.method!=='POST'||req.url!=='/solve'){json(res,403,{error:'Only browser extension origins are allowed'});return;}
+  } else if(!allowedOrigin(origin)){json(res,403,{error:'Only browser extension origins are allowed'});return;}
   if(req.method==='OPTIONS'){
     res.writeHead(204,{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS',
       'Access-Control-Allow-Headers':'Content-Type, X-Quick-Answer-Token','Vary':'Origin'});res.end();return;
+  }
+  if(req.url==='/pair'){
+    if(req.method!=='POST'){json(res,405,{error:'POST only'},origin);return;}
+    if(!pairOrigins.has(origin)){json(res,403,{error:'Автоподключение только для расширения из этой папки. Вставь код вручную.'},origin);return;}
+    json(res,200,{token},origin);return;
   }
   const supplied=String(req.headers['x-quick-answer-token']||'');
   if(supplied.length!==token.length || !crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(token))){json(res,401,{error:'Неправильный код соединения ChatGPT Bridge.'},origin);return;}
@@ -227,9 +275,20 @@ const server=http.createServer(async(req,res)=>{
       if(data.length>5500000) throw new Error('Скриншот слишком большой (больше 4 МБ JPEG).');
     }
     const input=JSON.parse(data);
-    if(!['test','kahoot'].includes(input.mode) || typeof input.text!=='string' ||
-      (input.image!==null && input.image!==undefined && (typeof input.image!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(input.image)))) {
-        throw new Error('Неправильные входные данные.');
+    if(input.task==='raw'){
+      // Raw mode (local helper apps): own system prompt, raw model text back; engine race = ChatGPT + Haiku, first wins.
+      if(typeof input.system!=='string'||typeof input.text!=='string'||!input.text.trim()) throw new Error('Мост: режиму raw нужны system и text.');
+      const s={system:input.system.slice(0,8000),text:input.text.slice(0,11500)};
+      const answer=input.engine==='haiku' ? await rawHaiku(s)
+        : input.engine==='luna' ? await codex.raw(s)
+        : await Promise.any([codex.raw(s),rawHaiku(s)]).catch(e=>{throw new Error(String(e?.errors?.[0]?.message||e.message))});
+      json(res,200,{answer,task:'raw'},origin);
+      return;
+    }
+    if(!['test','kahoot','auto'].includes(input.mode))throw new Error('Мост: неизвестный режим «'+String(input.mode).slice(0,20)+'».');
+    if(typeof input.text!=='string') throw new Error('Мост: нет текста вопроса.');
+    if(input.image!==null && input.image!==undefined && (typeof input.image!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(input.image))) {
+        throw new Error('Мост: снимок не в формате JPEG.');
     }
     input.text=input.text.slice(0,11500);
     // 'race': ChatGPT and Haiku work at the same time, the first valid answer wins.

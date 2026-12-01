@@ -22,13 +22,14 @@ GITHUB = 'https://github.com/popovantondev/QuickAnswer'
 LANDING = {'de': 'index.html', 'en': 'index-en.html', 'ru': 'index-ru.html'}
 GUIDE = {l: 'Guide-%s.html' % l for l in LANGS}
 CATALOG = {l: PROFILE + LANDING[l] for l in LANGS}
-STACK = 'JavaScript'
-RELEASE_TAG = 'v1.8.3'
+STACK = 'C# · JavaScript'
+RELEASE_TAG = 'v1.8.4'
 RELEASE_PAGE = GITHUB + '/releases'
-EDGE_ZIP = GITHUB + '/releases/download/' + RELEASE_TAG + '/QuickAnswer-Extension-1.8.3.zip'
-# Desktop 0.1 stays in the earlier source-preview release.
-DESKTOP_TAG = 'v1.7.8-desktop-0.1-preview'
-DESKTOP_ZIP = GITHUB + '/releases/download/' + DESKTOP_TAG + '/QuickAnswer-Desktop-0.1-SourcePreview.zip'
+EDGE_ZIP = GITHUB + '/releases/download/' + RELEASE_TAG + '/QuickAnswer-Extension-1.8.4.zip'
+# Quick Answer Desktop has its own release; the old PowerShell Desktop 0.1 preview stays in v1.7.8-desktop-0.1-preview.
+DESKTOP_TAG = 'desktop-v0.2.0'
+DESKTOP_ZIP = GITHUB + '/releases/download/' + DESKTOP_TAG + '/QuickAnswerDesktop-0.2.0-windows.zip'
+CSS_REV = 'd1'
 
 # Interface strings of the site chrome.
 UI = {
@@ -46,16 +47,16 @@ UI = {
 # Page texts. The rules paragraph (`rules`) is always the first paragraph under the heading.
 TXT = {
     'de': dict(
-        title='Quick Answer — Lernassistent für Edge und Chrome',
-        h1a='Quick Answer —', h1b='Lernassistent in Edge und Chrome',
-        desc='Quick Answer ist ein Lernassistent für Selbstkontrolle und Prüfungsvorbereitung in Microsoft Edge und Google Chrome.',
+        title='Quick Answer — Lernassistent für Edge, Chrome und Windows',
+        h1a='Quick Answer —', h1b='Lernassistent in Edge, Chrome und Windows',
+        desc='Quick Answer ist ein Lernassistent für Selbstkontrolle und Prüfungsvorbereitung in Microsoft Edge, Google Chrome und als Windows-Programm.',
         rules='Quick Answer ist ein Lernassistent für Selbstkontrolle und Prüfungsvorbereitung. Es gelten die Regeln Ihrer Schule oder Hochschule: Der Einsatz in Prüfungen, Klausuren und benoteten Tests ist untersagt.',
-        lead='Die Browser-Erweiterung liest Text oder Screenshot einer Seite, fragt ein KI-Modell – mit eigenem Schlüssel (Groq, Gemini) oder über Ihr ChatGPT- bzw. Claude-Abo – und zeigt eine kurze Antwort mit Begründung zum Nachprüfen. Sie klickt nichts automatisch.',
+        lead='Die Browser-Erweiterung liest Text oder Screenshot einer Seite, fragt ein KI-Modell – mit eigenem Schlüssel (Groq, Gemini) oder über Ihr ChatGPT- bzw. Claude-Abo – und zeigt eine kurze Antwort mit Begründung zum Nachprüfen. Das Windows-Programm Quick Answer Desktop macht dasselbe in jedem Fenster. Nichts wird automatisch angeklickt.',
         status='Browser-Erweiterung', platform='Edge · Chrome · Windows',
-        download='Erweiterung herunterladen', source='Quellcode', guide='Anleitung', desktop='Desktop: Quellcode-Vorschau',
-        req_title='Vor dem Start', req='Microsoft Edge oder Google Chrome und eigene Groq- oder Gemini-Schlüssel. Für ChatGPT und Claude Haiku: die lokale Bridge mit Node.js, Codex CLI bzw. Claude Code und Ihrem Abo. Fragen und Bilder gehen an den gewählten Anbieter.',
-        shot_alt='Popup von Quick Answer 1.8.3 (Demo-Oberfläche ohne Schlüssel)',
-        caption='Demo-Oberfläche 1.8.3 ohne Schlüssel oder private Seiten, gerendert mit simulierten Browser-APIs.',
+        download='Erweiterung herunterladen', source='Quellcode', guide='Anleitung', desktop='Windows-Programm',
+        req_title='Vor dem Start', req='Microsoft Edge oder Google Chrome und eigene Groq- oder Gemini-Schlüssel. Für ChatGPT und Claude Haiku: die lokale Bridge mit Node.js, Codex CLI bzw. Claude Code und Ihrem Abo. Desktop: Windows 10/11 mit .NET Framework 4.8, ohne Installation. Fragen und Bilder gehen an den gewählten Anbieter.',
+        shot_alt='Popup von Quick Answer 1.8.4 (Demo-Oberfläche ohne Schlüssel)',
+        caption='Demo-Oberfläche 1.8.4 ohne Schlüssel oder private Seiten, gerendert mit simulierten Browser-APIs.',
         browser='Edge / Chrome · Quick Answer',
         bento='Was drin steckt', bento_sub='Installation, Funktionen, Datenschutz, Prüfung.',
         inst='Installation', inst_sub='Wie in der Anleitung: ZIP laden, entpacken, im Browser einbinden.',
@@ -65,23 +66,23 @@ TXT = {
               ('ok', '✓ Quick Answer erscheint im Browser'),
               ('dim', '   Strg+Umschalt+1 Text · 2 Screenshot · 4 Bereich')],
         feat='Funktionen',
-        chips=['Seitentext lesen', 'Screenshot (JPEG)', 'Bereich markieren', 'Anderes Fenster', 'Kurzantwort mit Begründung', 'Modell-Kette mit Fallback', 'Schnellantwort: ChatGPT + Haiku parallel', 'Schlüssel-Export mit Passwort', 'Diagnose'],
+        chips=['Seitentext lesen', 'Screenshot (JPEG)', 'Bereich markieren', 'Anderes Fenster', 'Kurzantwort mit Begründung', 'Modell-Kette mit Fallback', 'Schnellantwort: alle vier Modelle parallel', 'Bridge verbindet sich selbst', 'Windows-Programm im Infobereich', 'Schlüssel-Export mit Passwort', 'Diagnose'],
         data_title='Ihre Daten und Verbindung',
-        data_text='Fragen und Bilder gehen an den gewählten KI-Anbieter. Groq und Gemini brauchen eigene Schlüssel; ChatGPT und Claude Haiku laufen über eine lokale Bridge mit Ihrem Abo. Die Erweiterung arbeitet nicht offline und sammelt keine Statistik.',
+        data_text='Fragen und Bilder gehen an den gewählten KI-Anbieter. Groq und Gemini brauchen eigene Schlüssel; ChatGPT und Claude Haiku laufen über eine lokale Bridge mit Ihrem Abo. Erweiterung und Programm sammeln keine Statistik; das Programm speichert Schlüssel mit Windows DPAPI.',
         data_chips=['Groq', 'Gemini', 'ChatGPT (Bridge)', 'Claude Haiku (Bridge)'],
         checked='Geprüft',
         checks=['Mehr als 130 automatische Prüfungen in GitHub Actions (Manifest, Oberfläche, Sprachen RU/DE/EN)',
                 'Schlüssel-Export, Antwortzuordnung und simulierter Ablauf werden im CI geprüft',
                 'Veröffentlichte Dateien werden auf Schlüssel und private Pfade durchsucht',
                 'SHA-256-Prüfsummen im Release (SHA256SUMS.txt)',
-                'Version 1.8.3 mit Änderungsprotokoll'],
-        status_title='Browser-Erweiterung und Desktop-Vorschau', status_sub='Zwei getrennte Stände mit unterschiedlichem Prüfstand.',
-        edge_title='Browser-Erweiterung 1.8.3', edge_text='Als entpackte Erweiterung in Edge und Chrome ladbar und beim Projektautor im Einsatz. Tests mit allen Anbietern und Schulseiten wurden nicht durchgeführt.',
-        desk_title='Desktop 0.1 — ungetestete Quellcode-Vorschau',
-        desk_text='Desktop-Archiv entpacken und START_QuickAnswer.cmd starten. Benötigt Windows 10/11, Windows PowerShell 5.1, WinForms und .NET Framework. Keine kompilierte EXE. Strg+Alt+1: Bildschirm; 2: aktives Fenster; 4: Bereich. Schlüssel: DPAPI CurrentUser. Bilder werden an den gewählten Anbieter gesendet. Laufzeit, Anbieter, DPI und Tastenkürzel sind ungeprüft. Die mitgelieferte Bridge akzeptiert nur Browser-Erweiterungen; Desktop ist derzeit inkompatibel.',
-        desk_strong='Desktop 0.1: nur Quellcode, keine EXE; Windows-Start nicht geprüft.', desk_dl='Desktop-Quellcode herunterladen',
+                'Version 1.8.4 und Desktop 0.2.0 mit Änderungsprotokoll'],
+        status_title='Browser-Erweiterung und Windows-Programm', status_sub='Zwei Programme mit unterschiedlichem Prüfstand.',
+        edge_title='Browser-Erweiterung 1.8.4', edge_text='Als entpackte Erweiterung in Edge und Chrome ladbar und beim Projektautor im Einsatz. Tests mit allen Anbietern und Schulseiten wurden nicht durchgeführt.',
+        desk_title='Quick Answer Desktop 0.2.0 — Windows-Programm',
+        desk_text='Beantwortet Testfragen aus jedem Fenster, mit denselben Modellen und Schlüsseln wie die Erweiterung: Strg+Umschalt+1 liest den Fenstertext, 2 den Bildschirm, 3 den markierten Text, 4 einen mit der Maus gezogenen Bereich. In Edge und Chrome überlässt es die Tasten der Erweiterung. Eine EXE, keine Installation, keine Administratorrechte; Windows 10/11 mit .NET Framework 4.8. Die Schlüssel der Erweiterung werden beim ersten Start übernommen und mit DPAPI gespeichert. Fragen und Bilder gehen an den gewählten Anbieter.',
+        desk_strong='Auf einem PC vom Autor getestet; Word, Teams und Mehrmonitor-Setups ungeprüft; die EXE ist nicht code-signiert (SmartScreen kann warnen).', desk_dl='Desktop herunterladen (ZIP)', desk_alt='Antwortfenster von Quick Answer Desktop: Antwort mit Begründung und Kahoot-Farbkacheln (Beispieldaten)',
         flow_title='So funktioniert es', flow=['Frage erfassen: Text, Screenshot oder Bereich', 'Der Anbieter antwortet kurz, mit Begründung', 'Sie prüfen die Antwort selbst'],
-        start_title='Erste Schritte', start_text='Die Anleitung führt in fünf Schritten von der Installation bis zu Schlüsseln und Diagnose.',
+        start_title='Erste Schritte', start_text='Die Anleitung führt in sechs Schritten von der Installation bis zu Schlüsseln, Diagnose und dem Windows-Programm.',
         # guide
         g_title='Quick Answer — Anleitung', g_h1='Anleitung', g_toc='Dokumentation', g_home='← Zur Programmseite', g_dl='Alle Downloads (Releases)',
         g_start='Loslegen →',
@@ -89,20 +90,21 @@ TXT = {
                ('Schnellstart', 'Ctrl+Shift+1 liest den Text, Ctrl+Shift+2 erstellt ein JPEG, Ctrl+Shift+4 wählt einen Bereich. Ctrl+Shift+3 wechselt das Frageformat. Für andere Fenster gibt es die Bildschirmfreigabe des Browsers.'),
                ('Frageformate', 'AUTO versucht das Format zu erkennen. Bei Mehrfachauswahl zeigt Quick Answer Nummern und eine kurze Begründung, bei Aufgaben mit reiner Farbauswahl nur die Farbe. Prüfen Sie jede Antwort selbst.'),
                ('Modelle und Schlüssel', 'Hinterlegen Sie Ihre Groq- und Gemini-Schlüssel in den Einstellungen. Bei bestimmten Fehlern versucht die Erweiterung den nächsten Schlüssel oder Anbieter. ChatGPT und Claude Haiku laufen über die lokale Bridge (companion/START_LUNA_HIDDEN.vbs; Node.js mit Codex CLI bzw. Claude Code, angemeldet mit Ihrem Abo). Tragen Sie den Verbindungscode aus %LOCALAPPDATA%\\EdgeQuickAnswer\\luna-pairing-token.txt in den Einstellungen ein. „⚡ Schnellantwort“ fragt ChatGPT und Haiku gleichzeitig und nimmt die erste Antwort; das verbraucht die Abos doppelt so schnell.'),
-               ('Diagnose und Grenzen', 'Sehen Sie sich Anfragezahl und Antwortzeit an. Bewahren Sie Schlüssel nur im Browserprofil oder in einem verschlüsselten Backup auf. Fragen und Bilder werden an den ausgewählten Anbieter gesendet. Eine Antwortzeit ist nicht garantiert.')],
+               ('Diagnose und Grenzen', 'Sehen Sie sich Anfragezahl und Antwortzeit an. Bewahren Sie Schlüssel nur im Browserprofil oder in einem verschlüsselten Backup auf. Fragen und Bilder werden an den ausgewählten Anbieter gesendet. Eine Antwortzeit ist nicht garantiert.'),
+               ('Windows-Programm', 'Laden Sie das Desktop-ZIP aus den Releases (Release desktop-v0.2.0), prüfen Sie die SHA-256-Summe, entpacken Sie es und starten Sie QuickAnswerDesktop.exe. Ein Symbol erscheint im Infobereich; Doppelklick öffnet die Einstellungen (die Schlüssel der Erweiterung werden beim ersten Start übernommen). Strg+Umschalt+1 liest das Fenster, 2 den Bildschirm, 3 den markierten Text, 4 einen Bereich. Die Antwort erscheint oben rechts und verschwindet nach etwa 20 Sekunden. Für ChatGPT und Claude Haiku legen Sie das Programm neben den Ordner edge-quick-answer: Es startet die Bridge selbst.')],
         g_notice='Vorabversion. Prüfen Sie die Antworten des Modells, schützen Sie vertrauliche Daten und beachten Sie die Regeln Ihrer Bildungseinrichtung.',
     ),
     'en': dict(
-        title='Quick Answer — study assistant for Edge and Chrome',
-        h1a='Quick Answer —', h1b='Study assistant in Edge and Chrome',
-        desc='Quick Answer is a study assistant for self-checking and exam preparation in Microsoft Edge and Google Chrome.',
+        title='Quick Answer — study assistant for Edge, Chrome and Windows',
+        h1a='Quick Answer —', h1b='Study assistant in Edge, Chrome and Windows',
+        desc='Quick Answer is a study assistant for self-checking and exam preparation in Microsoft Edge, Google Chrome and as a Windows program.',
         rules='Quick Answer is a study assistant for self-checking and exam preparation. The rules of your school or university apply: using it in exams, written tests or graded assessments is prohibited.',
-        lead='The browser extension reads the text or a screenshot of a page, asks an AI model – with your own key (Groq, Gemini) or through your ChatGPT or Claude subscription – and shows a short answer with a reason you can check. It never clicks anything automatically.',
+        lead='The browser extension reads the text or a screenshot of a page, asks an AI model – with your own key (Groq, Gemini) or through your ChatGPT or Claude subscription – and shows a short answer with a reason you can check. The Windows program Quick Answer Desktop does the same in any window. It never clicks anything automatically.',
         status='Browser extension', platform='Edge · Chrome · Windows',
-        download='Download the extension', source='Source code', guide='User guide', desktop='Desktop: source preview',
-        req_title='Before you start', req='Microsoft Edge or Google Chrome and your own Groq or Gemini keys. For ChatGPT and Claude Haiku: the local bridge with Node.js, Codex CLI or Claude Code and your subscription. Questions and images go to the selected provider.',
-        shot_alt='Quick Answer 1.8.3 popup (demo interface without keys)',
-        caption='Demo interface of 1.8.3 without keys or private pages, rendered with simulated browser APIs.',
+        download='Download the extension', source='Source code', guide='User guide', desktop='Windows program',
+        req_title='Before you start', req='Microsoft Edge or Google Chrome and your own Groq or Gemini keys. For ChatGPT and Claude Haiku: the local bridge with Node.js, Codex CLI or Claude Code and your subscription. Desktop: Windows 10/11 with .NET Framework 4.8, no installation. Questions and images go to the selected provider.',
+        shot_alt='Quick Answer 1.8.4 popup (demo interface without keys)',
+        caption='Demo interface of 1.8.4 without keys or private pages, rendered with simulated browser APIs.',
         browser='Edge / Chrome · Quick Answer',
         bento="What's inside", bento_sub='Installation, features, privacy, checks.',
         inst='Installation', inst_sub='As in the guide: download the ZIP, extract it, load it in your browser.',
@@ -112,43 +114,44 @@ TXT = {
               ('ok', '✓ Quick Answer appears in the browser'),
               ('dim', '   Ctrl+Shift+1 text · 2 screenshot · 4 region')],
         feat='Features',
-        chips=['Read page text', 'Screenshot (JPEG)', 'Select a region', 'Another window', 'Short answer with a reason', 'Model chain with fallback', 'Fast answer: ChatGPT + Haiku in parallel', 'Password-protected key export', 'Diagnostics'],
+        chips=['Read page text', 'Screenshot (JPEG)', 'Select a region', 'Another window', 'Short answer with a reason', 'Model chain with fallback', 'Fast answer: all four models in parallel', 'Bridge connects by itself', 'Windows tray program', 'Password-protected key export', 'Diagnostics'],
         data_title='Your data and connection',
-        data_text='Questions and images go to the selected AI provider. Groq and Gemini need your own keys; ChatGPT and Claude Haiku run through a local bridge with your subscription. The extension does not work offline and collects no statistics.',
+        data_text='Questions and images go to the selected AI provider. Groq and Gemini need your own keys; ChatGPT and Claude Haiku run through a local bridge with your subscription. The extension and the program collect no statistics; the program stores keys with Windows DPAPI.',
         data_chips=['Groq', 'Gemini', 'ChatGPT (bridge)', 'Claude Haiku (bridge)'],
         checked='Checked',
         checks=['More than 130 automatic checks in GitHub Actions (manifest, interface, RU/DE/EN languages)',
                 'Key export, answer mapping and a simulated run are checked in CI',
                 'Published files are scanned for keys and private paths',
                 'SHA-256 checksums in the release (SHA256SUMS.txt)',
-                'Version 1.8.3 with a changelog'],
-        status_title='Browser extension and desktop preview', status_sub='Two separate builds with different levels of testing.',
-        edge_title='Browser extension 1.8.3', edge_text='Can be loaded as an unpacked extension in Edge and Chrome and is in use by the project author. It has not been tested against every provider and school website.',
-        desk_title='Desktop 0.1 — untested source preview',
-        desk_text='Extract the desktop archive and run START_QuickAnswer.cmd. Requires Windows 10/11, Windows PowerShell 5.1, WinForms and .NET Framework. No compiled EXE is supplied. Ctrl+Alt+1 captures the screen, Ctrl+Alt+2 the foreground window, Ctrl+Alt+4 a region. Keys use DPAPI CurrentUser. Images go to the selected provider. Runtime, providers, DPI and hotkeys have not been verified. The bundled Bridge accepts browser extension origins only; desktop is currently incompatible with it.',
-        desk_strong='Desktop 0.1: source only, no EXE; Windows launch not verified.', desk_dl='Download desktop source',
+                'Version 1.8.4 and Desktop 0.2.0 with a changelog'],
+        status_title='Browser extension and Windows program', status_sub='Two programs with different levels of testing.',
+        edge_title='Browser extension 1.8.4', edge_text='Can be loaded as an unpacked extension in Edge and Chrome and is in use by the project author. It has not been tested against every provider and school website.',
+        desk_title='Quick Answer Desktop 0.2.0 — Windows program',
+        desk_text='Answers test questions from any window with the same models and keys as the extension: Ctrl+Shift+1 reads the text of the window, 2 the screen, 3 the selected text, 4 a region you draw with the mouse. In Edge and Chrome it leaves the keys to the extension. One EXE, no installation, no administrator rights; Windows 10/11 with .NET Framework 4.8. The extension’s keys are copied on the first start and stored with DPAPI. Questions and images go to the selected provider.',
+        desk_strong='Run by the author on one PC; Word, Teams and multi-monitor setups are untested; the EXE is not code-signed (SmartScreen may warn).', desk_dl='Download Desktop (ZIP)', desk_alt='Answer window of Quick Answer Desktop: an answer with a reason and Kahoot colour tiles (sample data)',
         flow_title='How it works', flow=['Capture the question: text, screenshot or region', 'The provider answers briefly, with a reason', 'You check the answer yourself'],
-        start_title='First steps', start_text='The guide takes you in five steps from installation to keys and diagnostics.',
+        start_title='First steps', start_text='The guide takes you in six steps from installation to keys, diagnostics and the Windows program.',
         g_title='Quick Answer — User guide', g_h1='User guide', g_toc='Documentation', g_home='← Program page', g_dl='All downloads (Releases)',
         g_start='Get started →',
         steps=[('Installation', 'Download the ZIP from Releases and extract the whole folder. Open edge://extensions or chrome://extensions, enable Developer mode, choose Load unpacked, and select the edge-quick-answer folder. Do not remove the extension when updating, reload it instead: a new extension ID can lose access to saved keys.'),
                ('Quick launch', 'Ctrl+Shift+1 reads page text, Ctrl+Shift+2 captures JPEG, Ctrl+Shift+4 selects a region, and Ctrl+Shift+3 cycles the question mode. For another window use the browser’s permission-based screen picker.'),
                ('Question formats', 'AUTO attempts to detect the type. For multiple choice, Quick Answer returns numbers and a brief reason; for tasks that only pick a colour it returns just the colour. Always verify the answer yourself.'),
                ('Models and keys', 'Enter your Groq and Gemini keys in Settings. On applicable failures, the extension tries the next available key or provider. ChatGPT and Claude Haiku run through the local bridge (companion/START_LUNA_HIDDEN.vbs; Node.js with Codex CLI or Claude Code, signed in with your subscription). Paste the connection code from %LOCALAPPDATA%\\EdgeQuickAnswer\\luna-pairing-token.txt into Settings. “⚡ Fast answer” asks ChatGPT and Haiku at once and takes the first answer; it uses the subscriptions twice as fast.'),
-               ('Diagnostics and limitations', 'Watch request counts and response time. Keep keys in your browser profile or a password-encrypted backup. Text and screenshots are sent to the chosen provider; latency cannot be guaranteed.')],
+               ('Diagnostics and limitations', 'Watch request counts and response time. Keep keys in your browser profile or a password-encrypted backup. Text and screenshots are sent to the chosen provider; latency cannot be guaranteed.'),
+               ('Windows program', 'Download the Desktop ZIP from Releases (release desktop-v0.2.0), check the SHA-256, extract it and run QuickAnswerDesktop.exe. A tray icon appears; double-click it for Settings (the extension’s keys are taken on the first start). Ctrl+Shift+1 reads the window, 2 the screen, 3 the selected text, 4 a region. The answer opens top right and closes after about 20 seconds. For ChatGPT and Claude Haiku put the program next to the edge-quick-answer folder: it starts the bridge itself.')],
         g_notice='Preview release. Verify model responses, protect confidential content, and follow the rules of your school or university.',
     ),
     'ru': dict(
-        title='Quick Answer — учебный помощник для Edge и Chrome',
-        h1a='Quick Answer —', h1b='Учебный помощник в Edge и Chrome',
-        desc='Quick Answer — учебный помощник для самопроверки и подготовки в Microsoft Edge и Google Chrome.',
+        title='Quick Answer — учебный помощник для Edge, Chrome и Windows',
+        h1a='Quick Answer —', h1b='Учебный помощник в Edge, Chrome и Windows',
+        desc='Quick Answer — учебный помощник для самопроверки и подготовки в Microsoft Edge, Google Chrome и как программа для Windows.',
         rules='Quick Answer — учебный помощник для самопроверки и подготовки. Соблюдайте правила своего учебного заведения: использовать его на экзаменах, контрольных работах и оценочных тестах запрещено.',
-        lead='Расширение для браузера читает текст или снимок страницы, спрашивает ИИ-модель — по своему ключу (Groq, Gemini) или через вашу подписку ChatGPT или Claude — и показывает короткий ответ с обоснованием, которое можно проверить. Ничего не нажимается автоматически.',
+        lead='Расширение для браузера читает текст или снимок страницы, спрашивает ИИ-модель — по своему ключу (Groq, Gemini) или через вашу подписку ChatGPT или Claude — и показывает короткий ответ с обоснованием, которое можно проверить. Программа для Windows Quick Answer Desktop делает то же в любом окне. Ничего не нажимается автоматически.',
         status='Расширение для браузера', platform='Edge · Chrome · Windows',
-        download='Скачать расширение', source='Исходный код', guide='Руководство', desktop='Desktop: исходники для ознакомления',
-        req_title='Перед запуском', req='Microsoft Edge или Google Chrome и собственные ключи Groq или Gemini. Для ChatGPT и Claude Haiku — локальный мост с Node.js, Codex CLI или Claude Code и вашей подпиской. Вопросы и снимки отправляются выбранному провайдеру.',
-        shot_alt='Окно Quick Answer 1.8.3 (демонстрационный интерфейс без ключей)',
-        caption='Демонстрационный интерфейс версии 1.8.3 без ключей и личных страниц, рендер с имитацией API браузера.',
+        download='Скачать расширение', source='Исходный код', guide='Руководство', desktop='Программа для Windows',
+        req_title='Перед запуском', req='Microsoft Edge или Google Chrome и собственные ключи Groq или Gemini. Для ChatGPT и Claude Haiku — локальный мост с Node.js, Codex CLI или Claude Code и вашей подпиской. Desktop: Windows 10/11 с .NET Framework 4.8, без установки. Вопросы и снимки отправляются выбранному провайдеру.',
+        shot_alt='Окно Quick Answer 1.8.4 (демонстрационный интерфейс без ключей)',
+        caption='Демонстрационный интерфейс версии 1.8.4 без ключей и личных страниц, рендер с имитацией API браузера.',
         browser='Edge / Chrome · Quick Answer',
         bento='Что внутри', bento_sub='Установка, функции, данные, проверка.',
         inst='Установка', inst_sub='Как в руководстве: скачать ZIP, распаковать, подключить в браузере.',
@@ -158,30 +161,31 @@ TXT = {
               ('ok', '✓ Quick Answer появляется в браузере'),
               ('dim', '   Ctrl+Shift+1 текст · 2 снимок · 4 область')],
         feat='Функции',
-        chips=['Текст страницы', 'Снимок (JPEG)', 'Выделение области', 'Другое окно', 'Краткий ответ с обоснованием', 'Цепочка моделей с резервом', 'Быстрый ответ: ChatGPT + Haiku параллельно', 'Экспорт ключей с паролем', 'Диагностика'],
+        chips=['Текст страницы', 'Снимок (JPEG)', 'Выделение области', 'Другое окно', 'Краткий ответ с обоснованием', 'Цепочка моделей с резервом', 'Быстрый ответ: все четыре модели сразу', 'Мост подключается сам', 'Программа для Windows в трее', 'Экспорт ключей с паролем', 'Диагностика'],
         data_title='Ваши данные и соединение',
-        data_text='Вопросы и снимки отправляются выбранному ИИ-провайдеру. Для Groq и Gemini нужны собственные ключи; ChatGPT и Claude Haiku работают через локальный мост по вашей подписке. Расширение не работает офлайн и не собирает статистику.',
+        data_text='Вопросы и снимки отправляются выбранному ИИ-провайдеру. Для Groq и Gemini нужны собственные ключи; ChatGPT и Claude Haiku работают через локальный мост по вашей подписке. Расширение и программа не собирают статистику; программа хранит ключи под Windows DPAPI.',
         data_chips=['Groq', 'Gemini', 'ChatGPT (мост)', 'Claude Haiku (мост)'],
         checked='Проверено',
         checks=['Более 130 автоматических проверок в GitHub Actions (манифест, интерфейс, языки RU/DE/EN)',
                 'Экспорт ключей, сопоставление ответов и имитация работы проверяются в CI',
                 'Опубликованные файлы проверяются на ключи и личные пути',
                 'Контрольные суммы SHA-256 в релизе (SHA256SUMS.txt)',
-                'Версия 1.8.3 с журналом изменений'],
-        status_title='Расширение для браузера и Desktop-превью', status_sub='Две отдельные сборки с разной степенью проверки.',
-        edge_title='Расширение 1.8.3', edge_text='Загружается как распакованное расширение в Edge и Chrome и используется автором проекта. С каждым провайдером и школьным сайтом не проверялось.',
-        desk_title='Desktop 0.1 — неиспытанный исходный Preview',
-        desk_text='Распакуйте desktop-архив и запустите START_QuickAnswer.cmd. Требуются Windows 10/11, Windows PowerShell 5.1, WinForms и .NET Framework. Скомпилированного EXE нет. Ctrl+Alt+1: экран; 2: активное окно; 4: область. Ключи защищены DPAPI CurrentUser. Изображения отправляются выбранному провайдеру. Запуск, провайдеры, DPI и хоткеи не проверены. Вложенный Bridge принимает только браузерные расширения; desktop с ним пока несовместим.',
-        desk_strong='Desktop 0.1: только исходники, без EXE; запуск в Windows не проверен.', desk_dl='Скачать исходники Desktop',
+                'Версия 1.8.4 и Desktop 0.2.0 с журналом изменений'],
+        status_title='Расширение для браузера и программа для Windows', status_sub='Две программы с разной степенью проверки.',
+        edge_title='Расширение 1.8.4', edge_text='Загружается как распакованное расширение в Edge и Chrome и используется автором проекта. С каждым провайдером и школьным сайтом не проверялось.',
+        desk_title='Quick Answer Desktop 0.2.0 — программа для Windows',
+        desk_text='Отвечает на вопросы теста из любого окна, с теми же моделями и ключами, что у расширения: Ctrl+Shift+1 читает текст окна, 2 — экран, 3 — выделенный текст, 4 — область, обведённую мышью. В Edge и Chrome уступает клавиши расширению. Один EXE, без установки и прав администратора; Windows 10/11 с .NET Framework 4.8. Ключи расширения копируются при первом запуске и хранятся под DPAPI. Вопросы и снимки отправляются выбранному провайдеру.',
+        desk_strong='Проверено автором на одном ПК; Word, Teams и несколько мониторов не проверялись; EXE не подписан цифровой подписью (SmartScreen может предупредить).', desk_dl='Скачать Desktop (ZIP)', desk_alt='Окно ответа Quick Answer Desktop: ответ с обоснованием и цветные плитки Kahoot (пример данных)',
         flow_title='Как это работает', flow=['Захватить вопрос: текст, снимок или область', 'Провайдер коротко отвечает и объясняет', 'Вы сами проверяете ответ'],
-        start_title='Первые шаги', start_text='Руководство за пять шагов проведёт от установки до ключей и диагностики.',
+        start_title='Первые шаги', start_text='Руководство за шесть шагов проведёт от установки до ключей, диагностики и программы для Windows.',
         g_title='Quick Answer — Руководство', g_h1='Руководство', g_toc='Документация', g_home='← На страницу программы', g_dl='Все загрузки (Releases)',
         g_start='Начать работу →',
         steps=[('Установка', 'Скачайте ZIP из Releases, распакуйте всю папку. Откройте edge://extensions или chrome://extensions, включите режим разработчика и нажмите «Загрузить распакованное». Выберите папку edge-quick-answer. При обновлении не удаляйте расширение, а перезагрузите его: новый ID расширения может лишить доступа к сохранённым ключам.'),
                ('Быстрый запуск', 'Нажимайте Ctrl+Shift+1 для текста страницы, Ctrl+Shift+2 для JPEG, Ctrl+Shift+4 для выделения. Ctrl+Shift+3 переключает формат. В другом окне используйте отдельную кнопку захвата с разрешением браузера.'),
                ('Типы вопросов', 'В АВТО расширение пытается определить формат. Для вопросов с выбором выводятся номера ответов и краткое обоснование, для заданий только с выбором цвета — цвет. Каждый ответ проверяйте сами.'),
                ('Модели и ключи', 'В настройках добавьте собственные ключи Groq и Gemini. Последовательное резервирование использует следующий ключ/провайдер при доступных ошибках. ChatGPT и Claude Haiku работают через локальный мост (companion/START_LUNA_HIDDEN.vbs; Node.js с Codex CLI или Claude Code, вход по вашей подписке). Код подключения из %LOCALAPPDATA%\\EdgeQuickAnswer\\luna-pairing-token.txt вставьте в настройки. «⚡ Быстрый ответ» спрашивает ChatGPT и Haiku одновременно и берёт первый ответ; подписки тратятся вдвое быстрее.'),
-               ('Диагностика и ограничения', 'Следите за количеством запросов и временем ответа. Сохраняйте ключи только в профиле браузера или в зашифрованной резервной копии. Данные вопросов передаются выбранному провайдеру. Время ответа не гарантируется.')],
+               ('Диагностика и ограничения', 'Следите за количеством запросов и временем ответа. Сохраняйте ключи только в профиле браузера или в зашифрованной резервной копии. Данные вопросов передаются выбранному провайдеру. Время ответа не гарантируется.'),
+               ('Программа для Windows', 'Скачайте ZIP с Desktop из Releases (релиз desktop-v0.2.0), сверьте SHA-256, распакуйте и запустите QuickAnswerDesktop.exe. Появится значок в трее; двойной щелчок открывает настройки (ключи расширения берутся при первом запуске). Ctrl+Shift+1 читает окно, 2 — экран, 3 — выделенный текст, 4 — область. Ответ появляется справа сверху и пропадает примерно через 20 секунд. Для ChatGPT и Claude Haiku положите программу рядом с папкой edge-quick-answer: мост она запустит сама.')],
         g_notice='Предварительная версия. Проверяйте ответы модели, не передавайте конфиденциальные материалы и соблюдайте правила своего учебного заведения.',
     ),
 }
@@ -201,7 +205,7 @@ def head(lang, title, desc, version, depth=''):
             '<link rel="icon" href="assets/app-icon.png">\n'
             '<script src="assets/kit/kit-theme.js"></script>\n'
             '<link rel="stylesheet" href="assets/kit/kit.css?v=%s">\n'
-            '<link rel="stylesheet" href="assets/site.css?v=%s">\n'
+            '<link rel="stylesheet" href="assets/site.css?v=%s-' + CSS_REV + '">\n'
             '<script src="assets/kit/programs.js?v=%s" defer></script>\n'
             '<script src="assets/kit/kit.js?v=%s" defer></script>') % (e(desc), e(title), version, version, version, version)
 
@@ -267,7 +271,7 @@ def landing(lang, d, version):
 <section class="ppk-section ppk-process ppk-reveal" aria-labelledby="process-title"><h2 id="process-title">%(flow_title)s</h2><ol class="ppk-flow">%(flow)s</ol></section>
 <section class="ppk-section ppk-reveal" id="desktop-preview" aria-labelledby="status-title"><h2 id="status-title">%(status_title)s</h2><p class="ppk-sub">%(status_sub)s</p>
 <div class="qa-status"><article class="qa-card"><h3>%(edge_title)s</h3><p>%(edge_text)s</p><div class="ppk-actions"><a class="ppk-btn ppk-btn-primary" href="%(zip)s">%(download)s</a></div></article>
-<article class="qa-card qa-card-warn"><h3>%(desk_title)s</h3><p>%(desk_text)s</p><p><strong>%(desk_strong)s</strong></p><div class="ppk-actions"><a class="ppk-btn" href="%(dzip)s">%(desk_dl)s</a></div></article></div></section>
+<article class="qa-card qa-card-warn"><h3>%(desk_title)s</h3><p>%(desk_text)s</p><img class="qa-desk-shot" src="assets/screenshots/desktop-answer.png" alt="%(desk_alt)s" loading="lazy" decoding="async"><p><strong>%(desk_strong)s</strong></p><div class="ppk-actions"><a class="ppk-btn" href="%(dzip)s">%(desk_dl)s</a></div></article></div></section>
 <section class="ppk-section ppk-reveal"><div class="qa-start"><div><h2>%(start_title)s</h2><p>%(start_text)s</p></div><div class="ppk-actions"><a class="ppk-btn ppk-btn-primary" href="%(guide)s">%(guide_label)s →</a></div></div></section>
 </main>
 %(footer)s
@@ -281,7 +285,7 @@ def landing(lang, d, version):
         feat=e(t['feat']), chips=chips, checked=e(t['checked']), checks=checks, flow_title=e(t['flow_title']), flow=flow,
         status_title=e(t['status_title']), status_sub=e(t['status_sub']), edge_title=e(t['edge_title']),
         edge_text=e(t['edge_text']), desk_title=e(t['desk_title']), desk_text=e(t['desk_text']),
-        desk_strong=e(t['desk_strong']), dzip=DESKTOP_ZIP, desk_dl=e(t['desk_dl']), start_title=e(t['start_title']),
+        desk_strong=e(t['desk_strong']), dzip=DESKTOP_ZIP, desk_dl=e(t['desk_dl']), desk_alt=e(t['desk_alt']), start_title=e(t['start_title']),
         start_text=e(t['start_text']), footer=footer(lang, d['version']))
     return '<!doctype html>\n<html lang="%s"><head>%s\n</head>\n%s\n</html>\n' % (
         lang, head(lang, t['title'], t['desc'], version), body)
@@ -303,18 +307,19 @@ def guide(lang, d, version):
 <div class="ppk-actions"><a class="ppk-btn ppk-btn-primary" href="#step-1">%(start)s</a><a class="ppk-btn" href="%(zip_page)s">%(dl)s</a></div></header>
 <div class="qa-guide-layout"><aside class="qa-toc" aria-label="%(toc_title)s"><h2>%(toc_title)s</h2>%(toc)s</aside>
 <div class="qa-steps">%(steps)s<p class="qa-note">%(notice)s</p></div></div>
-<section class="ppk-section" id="desktop"><div class="qa-card qa-card-warn"><h2>%(desk_title)s</h2><p>%(desk_text)s</p><p><strong>%(desk_strong)s</strong></p></div></section>
+<section class="ppk-section" id="desktop"><div class="qa-card qa-card-warn"><h2>%(desk_title)s</h2><p>%(desk_text)s</p><img class="qa-desk-shot" src="assets/screenshots/desktop-answer.png" alt="%(desk_alt)s" loading="lazy" decoding="async"><p><strong>%(desk_strong)s</strong></p><div class="ppk-actions"><a class="ppk-btn" href="%(dzip)s">%(desk_dl)s</a></div></div></section>
 </main>
 %(footer)s
 </body>''' % dict(
         skip=u['skip'], header=header(lang, GUIDE), v=e(d['version']), h1a=e(t['h1a']), h1b=e(t['g_h1']), rules=e(t['rules']),
         start=e(t['g_start']), zip_page=RELEASE_PAGE, dl=e(t['g_dl']), home=LANDING[lang], home_label=e(t['g_home']),
         toc_title=e(t['g_toc']), toc=toc, steps=steps, notice=e(t['g_notice']), desk_title=e(t['desk_title']),
-        desk_text=e(t['desk_text']), desk_strong=e(t['desk_strong']), footer=footer(lang, d['version']))
+        desk_text=e(t['desk_text']), desk_strong=e(t['desk_strong']), desk_alt=e(t['desk_alt']), dzip=DESKTOP_ZIP, desk_dl=e(t['desk_dl']),
+        footer=footer(lang, d['version']))
     page = '<!doctype html>\n<html lang="%s"><head>%s\n</head>\n%s\n</html>\n' % (
         lang, head(lang, t['g_title'], t['desc'], version), body)
     # The shared site.css gained the home-link rule: new revision for the guides only.
-    return page.replace('assets/site.css?v=%s' % version, 'assets/site.css?v=%s-g1' % version)
+    return page.replace('assets/site.css?v=%s-%s' % (version, CSS_REV), 'assets/site.css?v=%s-%sg' % (version, CSS_REV))
 
 
 def redirect():

@@ -20,7 +20,7 @@
       box-shadow: 0 10px 32px rgba(0,0,0,.32); font-family:system-ui,Segoe UI,Arial,sans-serif;
       font-size: 14px; line-height:1.47; overflow-wrap:anywhere; }
     .toast.loading { background:#202b38; border-color:#d68a4b; }
-    .toast.error { background:#80272c; border-color:#b93e49; font-size:14px; }
+    .toast.error { background:#80272c; border-color:#99343b; font-size:14px; }
     .toast.info { background:#17455b; border-color:#3a8f91; }
     .toast.answer { font-size:21px; font-weight:800; min-width:125px; text-align:center; border-color:#f58a32; }
     .toast.answer.red { background: #c12c34; }

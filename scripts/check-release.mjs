@@ -9,7 +9,7 @@ const text=(p)=>fs.readFileSync(p,'utf8');
 const present=(p)=>fs.existsSync(p)&&fs.statSync(p).isFile();
 const manifest=JSON.parse(text(path.join(ext,'manifest.json')));
 check(manifest.manifest_version===3,'valid Manifest V3');
-check(manifest.version==='1.8.3','extension version 1.8.3');
+check(manifest.version==='1.8.4','extension version 1.8.4');
 check(manifest.action?.default_popup==='popup.html','popup entry unchanged');
 const expected=['qa-dom-153','qa-shot-153','qa-mode-153','qa-region-153'];
 const mapped=['Ctrl+Shift+1','Ctrl+Shift+2','Ctrl+Shift+3','Ctrl+Shift+4'];

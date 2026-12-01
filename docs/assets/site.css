@@ -43,6 +43,7 @@
 .qa-card p{margin:0 0 12px;color:var(--ppk-muted);font-size:15px}
 .qa-card strong{color:var(--ppk-ink)}
 .qa-card .ppk-actions{margin:4px 0 0}
+.qa-desk-shot{display:block;width:min(300px,100%);height:auto;margin:6px 0 14px}
 .qa-card-warn{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
 .qa-start{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;padding:28px;border:1px solid var(--ppk-line);border-radius:20px;background:var(--ppk-panel)}
 .qa-start h2{margin:0 0 6px}

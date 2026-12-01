@@ -5,15 +5,15 @@ const QA_I18N=(()=>{
  // 1.8.3: ChatGPT/Haiku bridge, fast mode, browser-neutral wording (Edge + Chrome).
  const extra={
   ru:{providerAutoShort:'АВТО · все по очереди',providerAuto:'АВТО: Groq → Gemini → ChatGPT → Haiku',onlyHaiku:'Только Claude Haiku',priorityNote:'В режиме АВТО модели пробуются по очереди: Groq → Gemini → ChatGPT → Claude Haiku.',
-   fastModeLabel:'⚡ Быстрый ответ: ChatGPT и Haiku одновременно, берётся первый ответ. Нужен мост; подписки тратятся вдвое быстрее.',fastModeShort:'⚡ Быстрый ответ (ChatGPT + Haiku)',
+   fastModeLabel:'⚡ Быстрый ответ: Groq, Gemini, ChatGPT и Haiku одновременно, берётся первый ответ. Квоты и подписки тратятся быстрее.',fastModeShort:'⚡ Быстрый ответ (все 4 сразу)',
    lunaCode:'Мост ChatGPT / Haiku · код подключения',lunaNote:'ChatGPT и Claude Haiku работают через локальный мост (запускается сам при входе в Windows: «Quick Answer Bridge»). Код — в файле luna-pairing-token.txt. Без моста цепочка АВТО остановится на Gemini.',lunaPlaceholder:'код из luna-pairing-token.txt',
    keysNote:'Ключи хранятся в профиле {browser}, не в публичной папке. Ключи одного проекта могут делить квоту.',browserLine:'{browser} · RU / DE / EN'},
   de:{providerAutoShort:'AUTO · alle nacheinander',providerAuto:'AUTO: Groq → Gemini → ChatGPT → Haiku',onlyHaiku:'Nur Claude Haiku',priorityNote:'Im AUTO-Modus wird nacheinander Groq → Gemini → ChatGPT → Claude Haiku versucht.',
-   fastModeLabel:'⚡ Schnellantwort: ChatGPT und Haiku gleichzeitig, die erste Antwort zählt. Braucht die Bridge; verbraucht Abos doppelt so schnell.',fastModeShort:'⚡ Schnellantwort (ChatGPT + Haiku)',
+   fastModeLabel:'⚡ Schnellantwort: Groq, Gemini, ChatGPT und Haiku gleichzeitig, die erste Antwort zählt. Verbraucht Kontingente und Abos schneller.',fastModeShort:'⚡ Schnellantwort (alle 4 gleichzeitig)',
    lunaCode:'ChatGPT-/Haiku-Bridge · Verbindungscode',lunaNote:'ChatGPT und Claude Haiku laufen über die lokale Bridge (startet automatisch mit Windows: „Quick Answer Bridge“). Der Code steht in luna-pairing-token.txt. Ohne Bridge endet AUTO bei Gemini.',lunaPlaceholder:'Code aus luna-pairing-token.txt',
    keysNote:'Schlüssel bleiben im {browser}-Profil, nicht in einem öffentlichen Ordner. Schlüssel eines Projekts teilen ggf. ein Limit.',browserLine:'{browser} · RU / DE / EN'},
   en:{providerAutoShort:'AUTO · all in turn',providerAuto:'AUTO: Groq → Gemini → ChatGPT → Haiku',onlyHaiku:'Claude Haiku only',priorityNote:'AUTO tries providers in turn: Groq → Gemini → ChatGPT → Claude Haiku.',
-   fastModeLabel:'⚡ Fast answer: ChatGPT and Haiku at once, the first answer wins. Needs the bridge; uses subscriptions twice as fast.',fastModeShort:'⚡ Fast answer (ChatGPT + Haiku)',
+   fastModeLabel:'⚡ Fast answer: Groq, Gemini, ChatGPT and Haiku at once, the first answer wins. Uses quotas and subscriptions faster.',fastModeShort:'⚡ Fast answer (all 4 at once)',
    lunaCode:'ChatGPT / Haiku bridge · connection code',lunaNote:'ChatGPT and Claude Haiku run through the local bridge (starts with Windows: “Quick Answer Bridge”). The code is in luna-pairing-token.txt. Without the bridge AUTO stops at Gemini.',lunaPlaceholder:'code from luna-pairing-token.txt',
    keysNote:'Keys are stored in your {browser} profile, not a public folder. Keys in the same project may share a quota.',browserLine:'{browser} · RU / DE / EN'}
  };

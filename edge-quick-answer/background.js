@@ -216,7 +216,13 @@ function colorsOnly(value) {
   ];
   const valueText = String(value || '');
   const found = translation.filter(([re]) => re.test(valueText)).map(([,n]) => n);
-  return found.length ? found.join(', ') : 'НЕВИДНО';
+  if (found.length) return found.join(', ');
+  // A model sometimes answers Kahoot with tile numbers: 1 red, 2 blue, 3 yellow, 4 green (Kahoot order).
+  if (/^\s*[1-4](?:\s*[,;\s]\s*[1-4])*\s*$/.test(valueText)) {
+    const order = ['КРАСНЫЙ','СИНИЙ','ЖЁЛТЫЙ','ЗЕЛЁНЫЙ'];
+    return [...new Set(valueText.match(/[1-4]/g))].map(d => order[d-1]).join(', ');
+  }
+  return 'НЕВИДНО';
 }
 
 function normalizeChoice(raw) {
@@ -373,8 +379,9 @@ async function requestGemini(cfg, mode, source, rawText, jpegUrl, signal, tabId,
         signal
       });
     } catch (err) {
-      // If the request was issued but the network timed out, count that attempt too.
-      await recordApiCall(cfg.model, 'network', null);
+      // If the request was issued but the network timed out, count that attempt too
+      // (but not a fast-mode loser that was cancelled on purpose).
+      if (signal?.reason !== RACE_LOST) await recordApiCall(cfg.model, 'network', null);
       throw err;
     }
     const data = await response.json().catch(() => ({}));
@@ -469,7 +476,7 @@ async function requestGroq(cfg, mode, source, rawText, jpegUrl, signal, tabId) {
       }), signal
     });
   } catch (err) {
-    await recordApiCall(GROQ_STATS, 'network', null);
+    if (signal?.reason !== RACE_LOST) await recordApiCall(GROQ_STATS, 'network', null);
     throw err;
   }
   const data = await response.json().catch(()=>({}));
@@ -503,6 +510,11 @@ async function requestLuna(cfg, mode, source, rawText, jpegUrl, signal, engine='
   } catch (e) {
     if (e?.name === 'AbortError') throw e;
     throw new Error('ChatGPT Bridge не запущен. Запусти companion/START_LUNA.cmd.');
+  }
+  if (response.status === 401 && !cfg._repaired) {
+    // Stale code (the bridge was reinstalled): pair again once and retry.
+    const fresh = await autoPairBridge();
+    if (fresh && fresh !== cfg.lunaToken) return requestLuna({...cfg, lunaToken:fresh, _repaired:true}, mode, source, rawText, jpegUrl, signal, engine);
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(String(data.error || `ChatGPT Bridge: HTTP ${response.status}`).slice(0,260));
@@ -540,11 +552,7 @@ async function cropJPEG(imageDataUrl, selection, quality) {
 // Credentials always live in chrome.storage.local (browser profile), NOT in the public install directory.
 function candidateProviders(cfg, afterProvider='') {
   if (afterProvider === 'race') afterProvider = 'haiku';
-  // Fast mode: ChatGPT and Haiku work in parallel (first answer wins); API keys stay as a fallback.
-  if (cfg.fastMode && !afterProvider && cfg.lunaToken?.trim()) {
-    const normal = candidateProviders({...cfg, fastMode:false});
-    return [{provider:'race',index:1}, ...normal.filter(x => x.provider !== 'luna' && x.provider !== 'haiku')];
-  }
+  // Fast mode (all four at once) is handled by runRace(); this list is the normal cascade.
   const types = (afterProvider || cfg.provider === 'auto') ? ['groq','gemini','luna','haiku'] : [cfg.provider];
   const all = [];
   for (const p of types) {
@@ -567,9 +575,90 @@ function providerDisplay(p,index) { return p==='groq' ? 'Groq '+index : p==='gem
 function viableError(err) {
   return !['AbortError'].includes(err?.name) && (err?.httpStatus===undefined || [400,401,403,408,429].includes(err.httpStatus) || err.httpStatus>=500);
 }
+// Fetches the pairing code from the local ChatGPT Bridge (it answers only this extension's own ID).
+async function autoPairBridge() {
+  try {
+    const r = await fetch('http://127.0.0.1:8765/pair', {method:'POST', signal:AbortSignal.timeout(1500)});
+    if (!r.ok) return '';
+    const {token=''} = await r.json().catch(() => ({}));
+    if (!/^[0-9a-f]{48}$/.test(token)) return '';
+    await chrome.storage.local.set({lunaToken: token});
+    return token;
+  } catch (_) { return ''; }
+}
+// Fast mode: Groq, Gemini and the bridge (ChatGPT + Haiku inside it) start at the same time;
+// the first usable answer wins and the other requests are aborted. Returns null if <2 racers.
+const RACE_LOST = 'race-lost';
+async function runRace(cfg, mode, source, rawText, jpeg, signal, tabId) {
+  const {qaCooldown={}} = await chrome.storage.session.get('qaCooldown');
+  const racers = [];
+  const firstKey = async (provider, field) => {
+    for (let i=1;i<=3;i++) {
+      const key = String(cfg[i===1 ? field : field+i] || '').trim();
+      if (!key) continue;
+      const keyId = await digestKey(provider+':'+key);
+      if (!(qaCooldown[keyId] > Date.now())) return {provider, key, index:i, keyId};
+    }
+    return null;
+  };
+  const groq = await firstKey('groq','groqKey'); if (groq) racers.push(groq);
+  const gemini = await firstKey('gemini','apiKey'); if (gemini) racers.push(gemini);
+  if (cfg.lunaToken?.trim()) {
+    const keyId = await digestKey('race:'+cfg.lunaToken);
+    if (!(qaCooldown[keyId] > Date.now())) racers.push({provider:'race', index:1, keyId});
+  }
+  if (racers.length < 2) return null;
+  const controllers = racers.map(() => new AbortController());
+  const onAbort = () => controllers.forEach(c => c.abort(signal.reason));
+  signal.addEventListener('abort', onAbort, {once:true});
+  const failures = [];
+  try {
+    return await Promise.any(racers.map(async (item, n) => {
+      const own = controllers[n].signal;
+      try {
+        const c = {...cfg};
+        if (item.provider === 'groq') c.groqKey = item.key;
+        if (item.provider === 'gemini') c.apiKey = item.key;
+        const answer = item.provider === 'groq' ? await requestGroq(c,mode,source,rawText,jpeg,own,tabId)
+          : item.provider === 'gemini' ? await requestGemini(c,mode,source,rawText,jpeg,own,tabId,false)
+          : await requestLuna(c,mode,source,rawText,jpeg,own,'race');
+        if (answer.answer === 'НЕВИДНО' && !answer.pairs.length) throw new Error('не разобрал вопрос');
+        controllers.forEach((ctl, m) => { if (m !== n) ctl.abort(RACE_LOST); });
+        return {answer, used:item.provider, index:item.index};
+      } catch (err) {
+        if (own.reason !== RACE_LOST && !signal.aborted) {
+          failures.push(providerDisplay(item.provider,item.index)+': '+(err?.message||String(err)).slice(0,140));
+          if ([401,403,429].includes(err?.httpStatus) || err?.httpStatus>=500) {
+            const wait=[401,403].includes(err.httpStatus)?86400000:err.httpStatus===429?(err.cooldownMs||120000):15000;
+            const {qaCooldown:cd={}} = await chrome.storage.session.get('qaCooldown');
+            cd[item.keyId] = Date.now()+wait;
+            await chrome.storage.session.set({qaCooldown:cd});
+          }
+        }
+        throw err;
+      }
+    }));
+  } catch (_) {
+    if (signal.aborted) throw Object.assign(new Error('Лимит 15 секунд'),{name:'AbortError'});
+    throw new Error('Быстрый режим: никто не ответил. '+failures.slice(-4).join(' | '));
+  } finally {
+    signal.removeEventListener('abort', onAbort);
+  }
+}
 async function runCascade(cfg, mode, source, rawText, jpeg, signal, tabId, afterProvider='') {
+  if (!cfg.lunaToken?.trim()) {
+    const token = await autoPairBridge();
+    if (token) cfg = {...cfg, lunaToken: token};
+  }
+  if (cfg.fastMode && !afterProvider) {
+    const raced = await runRace(cfg, mode, source, rawText, jpeg, signal, tabId);
+    if (raced) return raced;
+  }
   const candidates = candidateProviders(cfg, afterProvider);
-  if (!candidates.length) throw new Error(afterProvider ? 'Нет настроенной следующей модели. Добавь ключ Gemini или подключи ChatGPT Bridge.' : 'Нет ключей. Добавь Groq/Gemini или подключи ChatGPT Bridge в настройках.');
+  if (!candidates.length) {
+    if (!afterProvider && ['luna','haiku'].includes(cfg.provider)) throw new Error((cfg.provider==='haiku'?'Claude Haiku':'ChatGPT')+' работает через ChatGPT Bridge, а он не отвечает. Запусти companion/START_LUNA.cmd или выбери «Авто» в настройках.');
+    throw new Error(afterProvider ? 'Нет настроенной следующей модели. Добавь ключ Gemini или подключи ChatGPT Bridge.' : 'Нет ключей. Добавь Groq/Gemini или подключи ChatGPT Bridge в настройках.');
+  }
   const failures = [];
   const {qaCooldown={}}=await chrome.storage.session.get('qaCooldown');
   for (const item of candidates) {

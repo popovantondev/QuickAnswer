@@ -2,7 +2,8 @@
 
 dist/QuickAnswer-Extension-<version>.zip  — the browser extension (Edge and Chrome)
 dist/SHA256SUMS.txt                       — checksums
-Desktop 0.1 Source Preview stays in its earlier release (v1.7.8-desktop-0.1-preview).
+Quick Answer Desktop is packed separately by scripts/package-desktop.py (it needs the compiled EXE).
+The old Desktop 0.1 source preview stays in its release v1.7.8-desktop-0.1-preview.
 """
 from pathlib import Path
 import subprocess, zipfile, hashlib, json
