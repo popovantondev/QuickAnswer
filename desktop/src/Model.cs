@@ -1,4 +1,4 @@
-// Quick Answer Desktop — промпты, разбор ответа и запросы к моделям (порт background.js расширения 1.8.4).
+// Quick Answer Desktop — промпты, разбор ответа и запросы к моделям (порт background.js расширения 1.9.0).
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -228,6 +228,12 @@ namespace QuickAnswerDesktop
                     case "gemini": return "Gemini " + Index;
                     case "haiku": return "Claude Haiku";
                     case "race": return "ChatGPT + Haiku";
+                    case "codexpro": return "ChatGPT умный";
+                    case "codexsol": return "GPT Sol";
+                    case "codexterra": return "GPT Terra";
+                    case "sonnet": return "Claude Sonnet";
+                    case "opus": return "Claude Opus";
+                    case "localqwen": return "Qwen3-VL (локально)";
                     default: return "ChatGPT";
                 }
             }
@@ -253,7 +259,7 @@ namespace QuickAnswerDesktop
             }
             else h.UseProxy = false;
             HttpClient c = new HttpClient(h);
-            c.Timeout = TimeSpan.FromSeconds(90);
+            c.Timeout = TimeSpan.FromSeconds(180);   // умные модели думают долго; общий предел — в UI
             return c;
         }
 
@@ -287,7 +293,16 @@ namespace QuickAnswerDesktop
             // мост запускает сама программа (при старте и при первом обращении), поэтому в каскад он идёт всегда
             all.Add(new Cand { Provider = "codex", Index = 1 });
             all.Add(new Cand { Provider = "haiku", Index = 1 });
+            // умные — после быстрых; Sonnet только если выбран явно
+            all.Add(new Cand { Provider = "codexpro", Index = 1 });
+            all.Add(new Cand { Provider = "codexsol", Index = 1 });
+            all.Add(new Cand { Provider = "codexterra", Index = 1 });
+            all.Add(new Cand { Provider = "sonnet", Index = 1 });
+            all.Add(new Cand { Provider = "opus", Index = 1 });
+            // локальные (без интернета, если скачаны get-local-models.ps1); в «Авто» — только Qwen, последней
+            all.Add(new Cand { Provider = "localqwen", Index = 1 });
             if (cfg.Provider != "auto" && !cfg.FastMode) all = all.Where(c => c.Provider == cfg.Provider).ToList();
+            else all.RemoveAll(c => c.Provider == "sonnet" || c.Provider == "codexsol" || c.Provider == "codexterra");
             return all;
         }
 
@@ -331,7 +346,7 @@ namespace QuickAnswerDesktop
         {
             List<Cand> cands = Candidates(cfg);
             bool bridgeOk = BridgeToken().Length > 0 || BridgeScriptExists(cfg);
-            if (!bridgeOk) cands.RemoveAll(c => c.Provider == "codex" || c.Provider == "haiku");
+            if (!bridgeOk) cands.RemoveAll(c => c.Provider != "groq" && c.Provider != "gemini");
             if (cands.Count == 0) throw new Exception(cfg.Provider != "auto" && !cfg.FastMode ? L.G("err_noprov") : L.G("err_nokeys"));
 
             if (cfg.FastMode)
@@ -434,6 +449,7 @@ namespace QuickAnswerDesktop
                 case "gemini": return Gemini(cfg, c.Key, mode, source, rawText, jpeg, ct);
                 case "haiku": return Bridge(cfg, "haiku", mode, rawText, jpeg, ct);
                 case "race": return Bridge(cfg, "race", mode, rawText, jpeg, ct);
+                case "codexpro": case "codexsol": case "codexterra": case "sonnet": case "opus": case "localqwen": return Bridge(cfg, c.Provider, mode, rawText, jpeg, ct);
                 default: return Bridge(cfg, "codex", mode, rawText, jpeg, ct);
             }
         }

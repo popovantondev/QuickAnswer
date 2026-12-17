@@ -241,6 +241,8 @@ namespace QuickAnswerDesktop
         public Rectangle Selection;      // в координатах снимка
         public bool Chosen;
 
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Native.HideFromCapture(Handle); }
+
         public RegionSelector(Bitmap shot, Rectangle virt, string hint, float scale)
         {
             this.shot = shot; this.virt = virt; this.hint = hint; this.scale = scale;

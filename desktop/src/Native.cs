@@ -28,6 +28,13 @@ namespace QuickAnswerDesktop
         [StructLayout(LayoutKind.Sequential)]
         public struct INPUT { public uint type; public INPUTUNION u; }
 
+        [DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr hWnd, uint affinity);
+        /// <summary>Окно видно на мониторе, но не попадает в скриншоты, запись и показ экрана (Teams и т. п.). Windows 10 2004+.</summary>
+        public static void HideFromCapture(IntPtr hWnd)
+        {
+            try { if (!SetWindowDisplayAffinity(hWnd, 0x11)) SetWindowDisplayAffinity(hWnd, 0x01); }   // WDA_EXCLUDEFROMCAPTURE, иначе WDA_MONITOR (чёрный прямоугольник)
+            catch { }
+        }
         [DllImport("user32.dll", SetLastError = true)] public static extern IntPtr SetWindowsHookEx(int idHook, LowLevelProc lpfn, IntPtr hMod, uint dwThreadId);
         [DllImport("user32.dll", SetLastError = true)] public static extern bool UnhookWindowsHookEx(IntPtr hhk);
         [DllImport("user32.dll")] public static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
@@ -136,7 +143,7 @@ namespace QuickAnswerDesktop
     /// <summary>
     /// Низкоуровневый хук клавиатуры (WH_KEYBOARD_LL) в своём потоке.
     /// Ctrl+Shift+1..4 перехватывается, если активное окно — НЕ Edge и НЕ Chrome:
-    /// в браузере клавиши достаются расширению Quick Answer.
+    /// в браузере клавиши достаются расширению Quick Answer. Ctrl+Shift+0 (меню) — везде.
     /// </summary>
     class KeyHook
     {
@@ -194,14 +201,14 @@ namespace QuickAnswerDesktop
                     Native.KBDLLHOOKSTRUCT k = (Native.KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(Native.KBDLLHOOKSTRUCT));
                     bool down = msg == 0x100 || msg == 0x104;
                     bool up = msg == 0x101 || msg == 0x105;
-                    if (down && k.vkCode >= 0x31 && k.vkCode <= 0x34)
+                    if (down && k.vkCode >= 0x30 && k.vkCode <= 0x34)   // 0 = меню, 1…4 = действия
                     {
                         if (held.Contains(k.vkCode)) return (IntPtr)1; // автоповтор нашей клавиши
                         if (Enabled && Native.IsDown(Native.VK_CONTROL) && Native.IsDown(Native.VK_SHIFT) && !Native.IsDown(Native.VK_MENU))
                         {
                             IntPtr fg = Native.GetForegroundWindow();
                             string exe = Native.ProcessNameOf(fg);
-                            if (Array.IndexOf(Browsers, exe) >= 0)
+                            if (k.vkCode != 0x30 && Array.IndexOf(Browsers, exe) >= 0)
                             {
                                 // Edge / Chrome: клавиша принадлежит расширению — не трогаем.
                                 Passed++;

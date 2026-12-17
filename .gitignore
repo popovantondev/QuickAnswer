@@ -36,3 +36,7 @@ CLAUDE.md
 CONTEXT.md
 docs/adr/
 docs/architecture.md
+
+# Local models are downloaded by companion/get-local-models.ps1, never committed
+**/companion/local/
+*.gguf

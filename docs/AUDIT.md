@@ -6,4 +6,6 @@ The included pattern audit and 138 source/static checks passed, as did encrypted
 
 Update 2026-12-01 (1.8.4 and Desktop 0.2.0): the Desktop sources (`desktop/src/*.cs`) are scanned by `scripts/audit-public.mjs` as well; the compiled EXE was checked for embedded keys and personal paths (none). The default bridge folder in Desktop is searched next to the program and is no longer a fixed path.
 
-Known limitations: Desktop 0.2.0 has been run on a single PC only (see docs/VERIFICATION.md) and its EXE is unsigned. Demonstration images (popup, settings, site) were re-rendered for 1.8.4 on 2026-12-01 with simulated browser APIs and empty keys; they are not a runtime test. Provider availability is unverified. Public source visibility grants no new license.
+Update 2026-12-17 (1.9.0 and Desktop 0.3.0): the optional local model downloader `companion/get-local-models.ps1` fetches only from fixed URLs and deletes any file whose SHA-256 differs; `companion/local/` and `*.gguf` are ignored by Git and never shipped. The bridge starts the local model server on 127.0.0.1 only. The compiled EXE was checked again for embedded keys and personal paths (none).
+
+Known limitations: Desktop 0.3.0 has been run on a single PC only (see docs/VERIFICATION.md) and its EXE is unsigned. Demonstration images (popup, settings, site) were re-rendered for 1.8.4 on 2026-12-01 with simulated browser APIs and empty keys; they are not a runtime test. Provider availability is unverified. Public source visibility grants no new license.

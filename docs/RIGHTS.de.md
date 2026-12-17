@@ -10,7 +10,7 @@ Der Projektautor erlaubt Einzelpersonen, ein unverändertes veröffentlichtes Re
 
 Die Nutzungsbedingungen von GitHub können das Anzeigen und Forken auf der Plattform erlauben. Ein Fork gewährt keine zusätzlichen Rechte zur Nutzung dieses Projekts außerhalb dieser Plattformfunktionen.
 
-Das Repository enthält keine JavaScript-Frameworks, Schriften oder Modellgewichte von Dritten. Namen und Marken von Groq, Gemini, ChatGPT, Microsoft und Kahoot werden beschreibend verwendet und bedeuten keine Billigung.
+Das Repository enthält keine JavaScript-Frameworks, Schriften oder Modellgewichte von Dritten. Namen und Marken von Groq, Gemini, ChatGPT, Claude, Qwen, llama.cpp, Microsoft und Kahoot werden beschreibend verwendet und bedeuten keine Billigung. Das optionale Offline-Modell wird nicht mitgeliefert: `companion/get-local-models.ps1` lädt llama.cpp (MIT) und Qwen3-VL 4B (Apache-2.0) nur auf Ihren Aufruf von deren öffentlichen Servern und prüft jede Datei per SHA-256; für diese Dateien gelten deren Lizenzen.
 
 ## Daten und Zugangsdaten
 

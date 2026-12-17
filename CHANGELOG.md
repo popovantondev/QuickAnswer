@@ -1,5 +1,19 @@
 # Changelog
 
+## Quick Answer Desktop 0.3.0 — hidden from screenshots, no tray icon by default
+- **Hidden from screenshots, recordings and screen sharing:** the answer window, the region selection, the settings window and the tray menu (with all submenus) are excluded from capture with `SetWindowDisplayAffinity` / `WDA_EXCLUDEFROMCAPTURE` (Windows 10 version 2004 or later). The menu shadow is switched off because it is a separate window that cannot be hidden. `QuickAnswerDesktop.exe --demo <folder>` now also writes `demo-menu.txt`: with hiding the menu changes 0.0 % of the screen pixels in a plain screen copy (without hiding: about 17 %).
+- **No Windows balloon notifications:** messages (start, autostart, icon hidden) appear in the program's own window, which can be hidden from capture. The settings window has no taskbar button.
+- **No tray icon by default:** **Ctrl+Shift+0** opens the same menu at the cursor (works everywhere, also in Edge and Chrome; focus returns to the window you were in). The menu item “No tray icon” switches the icon on and off; the choice is saved (`hideTray`). A short message at the start shows the keys.
+- **Smarter models:** ChatGPT smart (gpt-6.3-astra), GPT Sol, GPT Terra, Claude Sonnet, Claude Opus and the optional local Qwen3-VL, selectable in the tray menu and in Settings. AUTO: Groq → Gemini → ChatGPT → Haiku → ChatGPT smart → Opus → local Qwen; Sol, Terra and Sonnet only when picked explicitly.
+- **Longer time limit:** 15 s → up to 180 s; the HTTP timeout to the bridge is 180 s.
+- **`--selftest`:** `QuickAnswerDesktop.exe --selftest out.txt [--image shot.png] <model ids…>` asks each model a control question (text or a picture) without any window and writes model, seconds and answer or error to the file.
+
+## Extension 1.9.0 — Edge + Chrome
+- **Smarter models through the local bridge:** “ChatGPT smart” (gpt-6.3-astra, effort high), GPT Sol (gpt-6.2-sol), GPT Terra (gpt-6.1-terra), Claude Sonnet and Claude Opus, selectable in the popup and in Settings (RU/DE/EN texts). AUTO order: Groq → Gemini → ChatGPT → Claude Haiku → ChatGPT smart → Claude Opus → local Qwen. Sol, Terra and Sonnet are used only when picked explicitly. “Another model” continues down the same list and, after the last one, starts again with Groq.
+- **Optional offline model:** Qwen3-VL 4B through llama.cpp `llama-server`, downloaded by `companion/get-local-models.ps1` (SHA-256 checked, a wrong file is deleted) into `companion/local/`, which is not part of the repository or the ZIP (`*.gguf` and `companion/local/` are in `.gitignore`). The bridge starts it hidden on 127.0.0.1:8766 on first use, runs one model at a time and stops it after 15 minutes without questions. It is slower and weaker than the cloud models — a fallback without internet.
+- **Time limit 15 s → up to 180 s** (smart models think long); the bridge limit per model is 170 s. The error text now names the real limit.
+- The bridge error message names the chosen model when the bridge is not running.
+
 ## Quick Answer Desktop 0.2.0 — Windows tray program (new)
 - **A compiled program, not a script:** one `QuickAnswerDesktop.exe` (C#, .NET Framework 4.8 built into Windows, no installation, no administrator rights). Source in `desktop/`, built with `desktop/build.cmd`. The EXE is not code-signed, so Windows SmartScreen may warn.
 - **Works in any window:** Ctrl+Shift+1 reads all text of the window (UI Automation), 2 captures the whole screen, 3 uses the selected text, 4 lets you draw a region with the mouse. In Edge and Chrome the program stays out of the way and leaves the keys to the extension.

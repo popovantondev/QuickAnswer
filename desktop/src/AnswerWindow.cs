@@ -149,6 +149,7 @@ namespace QuickAnswerDesktop
         Font PxFont(string family, float px, FontStyle st) { return new Font(family, px * sc, st, GraphicsUnit.Pixel); }
 
         protected override bool ShowWithoutActivation { get { return true; } }
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Native.HideFromCapture(Handle); }
         protected override CreateParams CreateParams
         {
             get

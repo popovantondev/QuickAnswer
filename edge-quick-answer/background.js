@@ -14,9 +14,11 @@ const SETTINGS = {
   apiKey: '',
   mode: 'auto',
   quality: 82,
-  context: false,
-  timeoutMs: 15000
+  context: false
 };
+// Safety net only: smart models (ChatGPT smart, Claude Sonnet / Opus) may think for a minute or more.
+const ANSWER_LIMIT_MS = 180000;
+const BRIDGE_PROVIDERS = ['luna','haiku','race','codexpro','codexsol','codexterra','sonnet','opus','localqwen'];
 const ALLOWED_MODELS = new Set([
   'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
@@ -102,14 +104,13 @@ async function config() {
   const stored = await chrome.storage.local.get(Object.keys(SETTINGS));
   const cfg = {...SETTINGS, ...stored};
   cfg.model = ALLOWED_MODELS.has(cfg.model) ? cfg.model : SETTINGS.model;
-  cfg.provider = ['auto','groq','gemini','luna','haiku','race'].includes(cfg.provider) ? cfg.provider : 'auto';
+  cfg.provider = ['auto','groq','gemini',...BRIDGE_PROVIDERS].includes(cfg.provider) ? cfg.provider : 'auto';
   cfg.fastMode = cfg.fastMode === true;
   cfg.mode = ['auto','kahoot','test'].includes(cfg.mode) ? cfg.mode : 'auto';
   cfg.reasoning = ['fast','balanced','deep'].includes(cfg.reasoning) ? cfg.reasoning : 'balanced';
   // Previous question content is no longer sent. Only quiz type is remembered.
   cfg.context = false;
   cfg.quality = Math.max(55, Math.min(95, Number(cfg.quality) || 82));
-  cfg.timeoutMs = 15000;
   return cfg;
 }
 
@@ -389,7 +390,7 @@ async function requestGemini(cfg, mode, source, rawText, jpegUrl, signal, tabId,
     return {response, data};
   }
   let {response, data} = await sendRequest(body);
-  // Compatibility fallback ONLY for format-related API 400s, within the same 15s timeout.
+  // Compatibility fallback ONLY for format-related API 400s, within the same overall time limit.
   // The legacy responseMimeType is a string, unlike responseFormat.text.mimeType enum.
   if (response.status === 400 && /response[_\s.]?format|responseformat|mime[_\s.]?type|mimetype|response[_\s.]?schema|responseschema/i.test(String(data?.error?.message || ''))) {
     const legacyBody = {
@@ -553,7 +554,8 @@ async function cropJPEG(imageDataUrl, selection, quality) {
 function candidateProviders(cfg, afterProvider='') {
   if (afterProvider === 'race') afterProvider = 'haiku';
   // Fast mode (all four at once) is handled by runRace(); this list is the normal cascade.
-  const types = (afterProvider || cfg.provider === 'auto') ? ['groq','gemini','luna','haiku'] : [cfg.provider];
+  // AUTO: fast ones first; if they all fail (or «retry» asks for the next one) — the smart ones.
+  const types = (afterProvider || cfg.provider === 'auto') ? ['groq','gemini','luna','haiku','codexpro','opus','localqwen'] : [cfg.provider];
   const all = [];
   for (const p of types) {
     if (p === 'groq') for (let i=1;i<=3;i++) {
@@ -564,14 +566,15 @@ function candidateProviders(cfg, afterProvider='') {
       const key = String(cfg[i===1 ? 'apiKey' : 'apiKey'+i] || '').trim();
       if (key) all.push({provider:p,key,index:i});
     }
-    if ((p === 'luna' || p === 'haiku' || p === 'race') && cfg.lunaToken?.trim()) all.push({provider:p,index:1});
+    if (BRIDGE_PROVIDERS.includes(p) && cfg.lunaToken?.trim()) all.push({provider:p,index:1});
   }
-  // Re-evaluate via the NEXT provider, not merely another key on the same provider.
-  if (afterProvider) return all.filter(x=>types.indexOf(x.provider)>types.indexOf(afterProvider) || (afterProvider==='haiku'&&x.provider==='groq'));
+  // Re-evaluate via the NEXT provider, not merely another key on the same provider; after the last one — Groq again.
+  if (afterProvider) return all.filter(x=>types.indexOf(x.provider)>types.indexOf(afterProvider) || (afterProvider===types.at(-1)&&x.provider==='groq'));
   return all;
 }
-function statsName(p,cfg) { return p==='groq' ? GROQ_STATS : p==='gemini' ? cfg.model : p==='haiku' ? 'claude-haiku' : p==='race' ? 'race' : 'gpt-6-luna'; }
-function providerDisplay(p,index) { return p==='groq' ? 'Groq '+index : p==='gemini' ? 'Gemini '+index : p==='haiku' ? 'Claude Haiku' : p==='race' ? 'ChatGPT + Haiku' : 'ChatGPT'; }
+const SMART_NAMES = {codexpro:['gpt-6.3-astra','ChatGPT умный'], codexsol:['gpt-6.2-sol','GPT Sol'], codexterra:['gpt-6.1-terra','GPT Terra'], localqwen:['local-qwen3-vl-4b','Qwen3-VL (локально)'],sonnet:['claude-sonnet','Claude Sonnet'], opus:['claude-opus','Claude Opus']};
+function statsName(p,cfg) { return p==='groq' ? GROQ_STATS : p==='gemini' ? cfg.model : p==='haiku' ? 'claude-haiku' : p==='race' ? 'race' : SMART_NAMES[p] ? SMART_NAMES[p][0] : 'gpt-6-luna'; }
+function providerDisplay(p,index) { return p==='groq' ? 'Groq '+index : p==='gemini' ? 'Gemini '+index : p==='haiku' ? 'Claude Haiku' : p==='race' ? 'ChatGPT + Haiku' : SMART_NAMES[p] ? SMART_NAMES[p][1] : 'ChatGPT'; }
 function viableError(err) {
   return !['AbortError'].includes(err?.name) && (err?.httpStatus===undefined || [400,401,403,408,429].includes(err.httpStatus) || err.httpStatus>=500);
 }
@@ -639,7 +642,7 @@ async function runRace(cfg, mode, source, rawText, jpeg, signal, tabId) {
       }
     }));
   } catch (_) {
-    if (signal.aborted) throw Object.assign(new Error('Лимит 15 секунд'),{name:'AbortError'});
+    if (signal.aborted) throw Object.assign(new Error('Время вышло'),{name:'AbortError'});
     throw new Error('Быстрый режим: никто не ответил. '+failures.slice(-4).join(' | '));
   } finally {
     signal.removeEventListener('abort', onAbort);
@@ -656,7 +659,7 @@ async function runCascade(cfg, mode, source, rawText, jpeg, signal, tabId, after
   }
   const candidates = candidateProviders(cfg, afterProvider);
   if (!candidates.length) {
-    if (!afterProvider && ['luna','haiku'].includes(cfg.provider)) throw new Error((cfg.provider==='haiku'?'Claude Haiku':'ChatGPT')+' работает через ChatGPT Bridge, а он не отвечает. Запусти companion/START_LUNA.cmd или выбери «Авто» в настройках.');
+    if (!afterProvider && BRIDGE_PROVIDERS.includes(cfg.provider)) throw new Error(providerDisplay(cfg.provider,1)+' работает через ChatGPT Bridge, а он не отвечает. Запусти companion/START_LUNA.cmd или выбери «Авто» в настройках.');
     throw new Error(afterProvider ? 'Нет настроенной следующей модели. Добавь ключ Gemini или подключи ChatGPT Bridge.' : 'Нет ключей. Добавь Groq/Gemini или подключи ChatGPT Bridge в настройках.');
   }
   const failures = [];
@@ -674,7 +677,7 @@ async function runCascade(cfg, mode, source, rawText, jpeg, signal, tabId, after
         ? await requestGroq(c,mode,source,rawText,jpeg,signal,tabId)
         : item.provider==='gemini'
           ? await requestGemini(c,mode,source,rawText,jpeg,signal,tabId,false)
-          : await requestLuna(c,mode,source,rawText,jpeg,signal,item.provider==='haiku'?'haiku':item.provider==='race'?'race':'codex');
+          : await requestLuna(c,mode,source,rawText,jpeg,signal,item.provider==='luna'?'codex':item.provider);
       if (answer.answer === 'НЕВИДНО' && answer.pairs.length===0 && candidates.length>1 && signal.aborted===false) {
         failures.push(providerDisplay(item.provider,item.index)+': не разобрал вопрос');
         continue;
@@ -691,7 +694,7 @@ async function runCascade(cfg, mode, source, rawText, jpeg, signal, tabId, after
       if (!viableError(err)) throw err;
     }
   }
-  if (signal.aborted) throw Object.assign(new Error('Лимит 15 секунд'),{name:'AbortError'});
+  if (signal.aborted) throw Object.assign(new Error('Время вышло'),{name:'AbortError'});
   throw new Error('Не удалось получить ответ. '+failures.slice(-3).join(' | '));
 }
 async function digestKey(value) {
@@ -786,7 +789,7 @@ async function perform(tabId,type,rect,options={}) {
       }
     }
     await badge(tabId,'…','#4666E5');
-    const remaining=15000-(Date.now()-started);
+    const remaining=ANSWER_LIMIT_MS-(Date.now()-started);
     if(remaining<1000)throw new Error('Подготовка заняла слишком много времени.');
     controller=new AbortController();timer=setTimeout(()=>controller.abort(),remaining);
     if(!options.previous) {
@@ -807,7 +810,7 @@ async function perform(tabId,type,rect,options={}) {
     try {await chrome.storage.session.set({[answerKey]:{fingerprint,answer:result,providerLabel,used:outcome.used,at:Date.now()},lastStatus:{tabId,kind:'answer',text:preview.slice(0,280),at:Date.now()}});}catch(_){}
     await show(tabId,'answer',{text:result.answer,explanation:result.explanation,pairs:result.pairs,mode:result.quizMode,elapsedMs:Date.now()-started,providerLabel});
   } catch(err) {
-    const msg=err?.name==='AbortError'?'Истекли 15 секунд. Попробуй текст или другую модель.':err.message||String(err);
+    const msg=err?.name==='AbortError'?'Модель не ответила за '+Math.round(ANSWER_LIMIT_MS/1000)+' секунд. Попробуй текст или другую модель.':err.message||String(err);
     acknowledge({ok:false,error:msg});
     await badge(tabId,'ERR','#BC3A3A');
     await chrome.storage.session.set({lastStatus:{tabId,kind:'error',text:msg,at:Date.now()}});

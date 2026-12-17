@@ -21,9 +21,12 @@ namespace QuickAnswerDesktop
         readonly Label status;
         public bool Saved;
 
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Native.HideFromCapture(Handle); }
+
         public SettingsForm(Settings cfg, float sc)
         {
             this.cfg = cfg;
+            ShowInTaskbar = false;   // ни кнопки в панели задач, ни следа на скринах
             Func<int, int> S = delegate (int v) { return (int)Math.Round(v * sc); };
             Text = L.G("s_title");
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -106,10 +109,11 @@ namespace QuickAnswerDesktop
         readonly NotifyIcon tray;
         readonly ContextMenuStrip menu = new ContextMenuStrip();
         readonly ToolStripMenuItem[] actions = new ToolStripMenuItem[4];
-        ToolStripMenuItem miFast, miMode, miModel, miLang, miSettings, miAuto, miExit;
+        ToolStripMenuItem miFast, miMode, miModel, miLang, miSettings, miAuto, miTray, miExit;
+        bool menuByKey;   // меню открыто клавишей Ctrl+Shift+0 — после закрытия вернуть фокус окну теста
         ToolStripMenuItem[] modeItems = new ToolStripMenuItem[2];
-        ToolStripMenuItem[] provItems = new ToolStripMenuItem[5];
-        static readonly string[] ProvIds = new string[] { "auto", "groq", "gemini", "codex", "haiku" };
+        static readonly string[] ProvIds = new string[] { "auto", "groq", "gemini", "codex", "haiku", "codexpro", "codexsol", "codexterra", "sonnet", "opus", "localqwen" };
+        ToolStripMenuItem[] provItems = new ToolStripMenuItem[ProvIds.Length];
         ToolStripMenuItem[] langItems = new ToolStripMenuItem[3];
         readonly Control invoker = new Control();
         readonly AnswerWindow win;
@@ -155,12 +159,12 @@ namespace QuickAnswerDesktop
             try { tray.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { tray.Icon = SystemIcons.Application; }
             tray.Text = "Quick Answer";
             tray.ContextMenuStrip = menu;
-            tray.Visible = true;
+            tray.Visible = !cfg.HideTray;
             tray.DoubleClick += delegate { OpenSettings(); };
 
             hook.OnHotkey = delegate (int n, IntPtr hwnd)
             {
-                invoker.BeginInvoke(new Action(delegate { RunAction(n, hwnd); }));
+                invoker.BeginInvoke(new Action(delegate { if (n == 0) ShowMenuByKey(); else RunAction(n, hwnd); }));
             };
             bool ok = hook.Start();
             Log.Write(ok ? "Хук клавиатуры запущен" : "Хук клавиатуры НЕ запустился");
@@ -174,8 +178,10 @@ namespace QuickAnswerDesktop
 
             string msg = !ok ? "Не удалось включить горячие клавиши (хук клавиатуры)." :
                 imported ? L.G("imported") + importedCount + ". " + L.G("started") :
-                cfg.HasAnyKey() ? L.G("started") : L.G("nokeys_start");
-            tray.ShowBalloonTip(5000, "Quick Answer", msg, ToolTipIcon.Info);
+                !cfg.HasAnyKey() ? L.G("nokeys_start") :
+                cfg.HideTray ? L.G("started_hidden") : L.G("started");
+            // своё окно, а не всплывашка Windows: её рисует система и прячет от снимков нельзя
+            win.ShowInfo(msg);
         }
 
         // ---------- меню ----------
@@ -194,7 +200,7 @@ namespace QuickAnswerDesktop
             miFast.Click += delegate { cfg.FastMode = miFast.Checked; SaveQuiet(); RefreshMenu(); };
             menu.Items.Add(miFast);
             miModel = new ToolStripMenuItem();
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < ProvIds.Length; i++)
             {
                 string pv = ProvIds[i];
                 provItems[i] = new ToolStripMenuItem();
@@ -227,11 +233,38 @@ namespace QuickAnswerDesktop
             menu.Items.Add(miSettings);
                         miAuto = new ToolStripMenuItem(); miAuto.Click += delegate { ToggleAutostart(); };
             menu.Items.Add(miAuto);
+            miTray = new ToolStripMenuItem(); miTray.CheckOnClick = true;
+            miTray.Click += delegate
+            {
+                cfg.HideTray = miTray.Checked; SaveQuiet();
+                tray.Visible = !cfg.HideTray;
+                if (cfg.HideTray) { win.SetTarget(Screen.PrimaryScreen.WorkingArea); win.ShowInfo(L.G("tray_hidden")); }
+            };
+            menu.Items.Add(miTray);
             menu.Items.Add(new ToolStripSeparator());
             miExit = new ToolStripMenuItem(); miExit.Click += delegate { ExitApp(); };
             menu.Items.Add(miExit);
             menu.Opening += delegate { RefreshMenu(); };
+            menu.Closed += delegate
+            {
+                if (!menuByKey) return;
+                menuByKey = false;
+                if (lastWindow != IntPtr.Zero) Native.ForceForeground(lastWindow);
+            };
+            HideMenuFromCapture(menu);
             RefreshMenu();
+        }
+
+        /// <summary>Меню и все подменю — отдельные окна: прячем каждое от скриншотов и показа экрана до первого кадра.</summary>
+        internal static void HideMenuFromCapture(ToolStripDropDown dd)
+        {
+            dd.DropShadowEnabled = false;   // тень — отдельное окно Windows, её от снимков не спрятать
+            dd.Opening += delegate { Native.HideFromCapture(dd.Handle); };
+            foreach (ToolStripItem it in dd.Items)
+            {
+                ToolStripMenuItem mi = it as ToolStripMenuItem;
+                if (mi != null && mi.HasDropDownItems) HideMenuFromCapture(mi.DropDown);
+            }
         }
 
         void RefreshMenu()
@@ -242,12 +275,14 @@ namespace QuickAnswerDesktop
             modeItems[0].Text = L.G("mode_auto"); modeItems[1].Text = L.G("mode_test");
             modeItems[0].Checked = cfg.Mode == "auto"; modeItems[1].Checked = cfg.Mode == "test";
             miModel.Text = L.G("model");
-            string[] provNames = new string[] { L.G("prov_auto"), "Groq (qwen3.8-27b)", "Gemini (3.5 flash-lite)", "ChatGPT (Codex)", "Claude Haiku" };
-            for (int i = 0; i < 5; i++) { provItems[i].Text = provNames[i]; provItems[i].Checked = cfg.Provider == ProvIds[i] && !cfg.FastMode; provItems[i].Enabled = !cfg.FastMode; }
+            string[] provNames = new string[] { L.G("prov_auto"), "Groq (qwen3.8-27b)", "Gemini (3.5 flash-lite)", "ChatGPT (Codex)", "Claude Haiku",
+                L.G("prov_codexpro"), L.G("prov_codexsol"), L.G("prov_codexterra"), L.G("prov_sonnet"), L.G("prov_opus"), L.G("prov_localqwen") };
+            for (int i = 0; i < ProvIds.Length; i++) { provItems[i].Text = provNames[i]; provItems[i].Checked = cfg.Provider == ProvIds[i] && !cfg.FastMode; provItems[i].Enabled = !cfg.FastMode; }
             miLang.Text = L.G("lang");
             langItems[0].Checked = cfg.Language == "ru"; langItems[1].Checked = cfg.Language == "de"; langItems[2].Checked = cfg.Language == "en";
             miSettings.Text = L.G("settings");
             miAuto.Text = L.G("autostart"); miAuto.Checked = File.Exists(ShortcutPath());
+            miTray.Text = L.G("hide_tray"); miTray.Checked = cfg.HideTray;
             miExit.Text = L.G("exit");
         }
 
@@ -274,6 +309,15 @@ namespace QuickAnswerDesktop
                 }
             }
             catch { }
+        }
+
+        /// <summary>Ctrl+Shift+0: то же меню, что у значка, — у курсора (работает и без значка в трее).</summary>
+        void ShowMenuByKey()
+        {
+            if (menu.Visible) { menu.Close(); return; }
+            menuByKey = true;
+            menu.Show(Cursor.Position);
+            Native.ForceForeground(menu.Handle);   // фокус меню: иначе оно не закроется щелчком мимо и не слушает стрелки
         }
 
         void RunFromMenu(int n)
@@ -362,7 +406,7 @@ namespace QuickAnswerDesktop
                 }
                 UI(delegate { win.ShowLoading(L.G("loading")); });
                 Outcome outcome;
-                using (CancellationTokenSource cts = new CancellationTokenSource(16000))
+                using (CancellationTokenSource cts = new CancellationTokenSource(180000))   // страховка 3 мин: умные модели думают долго
                     outcome = Providers.Solve(s, s.Mode, source, text, jpeg, cts.Token).GetAwaiter().GetResult();
                 double sec = sw.Elapsed.TotalSeconds;
                 Log.Write("Ответ: " + outcome.Label + ", " + sec.ToString("0.0") + " с");
@@ -396,9 +440,9 @@ namespace QuickAnswerDesktop
             try
             {
                 bool on = Autostart.Toggle();
-                if (on) tray.ShowBalloonTip(5000, "Quick Answer", L.G("autostart_on"), ToolTipIcon.Info);
+                if (on) win.ShowInfo(L.G("autostart_on"));
             }
-            catch (Exception e) { tray.ShowBalloonTip(4000, "Quick Answer", "Автозапуск: " + e.Message, ToolTipIcon.Warning); }
+            catch (Exception e) { win.ShowError("Автозапуск: " + e.Message); }
             RefreshMenu();
         }
 

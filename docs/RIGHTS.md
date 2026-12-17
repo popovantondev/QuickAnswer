@@ -10,7 +10,7 @@ The project author permits individuals to download and run an unmodified publish
 
 GitHub's service terms may allow viewing and forking on its platform. A fork does not grant additional permission to use this project outside those platform functions.
 
-The repository bundles no third-party JavaScript frameworks, fonts, or model weights. Names and trademarks of Groq, Gemini, ChatGPT, Microsoft and Kahoot are descriptive and do not imply endorsement.
+The repository bundles no third-party JavaScript frameworks, fonts, or model weights. Names and trademarks of Groq, Gemini, ChatGPT, Claude, Qwen, llama.cpp, Microsoft and Kahoot are descriptive and do not imply endorsement. The optional offline model is not bundled: `companion/get-local-models.ps1` downloads llama.cpp (MIT) and Qwen3-VL 4B (Apache-2.0) from their public hosts only when you run it, and checks every file by SHA-256; the licenses of those files apply to them.
 
 ## Data and credentials
 

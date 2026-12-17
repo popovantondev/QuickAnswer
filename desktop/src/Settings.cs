@@ -14,6 +14,7 @@ namespace QuickAnswerDesktop
         public string Mode = "auto";        // auto / test  (Kahoot определяется в АВТО сам)
         public string Provider = "auto";    // auto (каскад) / groq / gemini / codex (ChatGPT) / haiku
         public bool FastMode = false;
+        public bool HideTray = true;        // по умолчанию без значка в трее: меню по Ctrl+Shift+0
         public int Quality = 82;
         public string Reasoning = "balanced";
         public string[] Groq = new string[] { "", "", "" };
@@ -72,9 +73,10 @@ namespace QuickAnswerDesktop
                 if (d == null) return s;
                 s.Language = Pick(Json.Str(d, "language"), new string[] { "ru", "de", "en" }, "ru");
                 s.Mode = Pick(Json.Str(d, "mode"), new string[] { "auto", "test" }, "auto");
-                s.Provider = Pick(Json.Str(d, "provider"), new string[] { "auto", "groq", "gemini", "codex", "haiku" }, "auto");
+                s.Provider = Pick(Json.Str(d, "provider"), new string[] { "auto", "groq", "gemini", "codex", "haiku", "codexpro", "codexsol", "codexterra", "sonnet", "opus", "localqwen" }, "auto");
                 s.Reasoning = Pick(Json.Str(d, "reasoning"), new string[] { "fast", "balanced", "deep" }, "balanced");
                 s.FastMode = Json.Bool(d, "fastMode");
+                if (d.ContainsKey("hideTray")) s.HideTray = Json.Bool(d, "hideTray");   // нет ключа — по умолчанию без значка
                 int q; if (int.TryParse(Json.Str(d, "quality"), out q)) s.Quality = Math.Max(55, Math.Min(95, q));
                 string bd = Json.Str(d, "bridgeDir"); if (!string.IsNullOrEmpty(bd)) s.BridgeDir = bd;
                 for (int i = 0; i < 3; i++)
@@ -97,7 +99,7 @@ namespace QuickAnswerDesktop
             Directory.CreateDirectory(Dir);
             Dictionary<string, object> d = new Dictionary<string, object>();
             d["language"] = Language; d["mode"] = Mode; d["provider"] = Provider; d["reasoning"] = Reasoning;
-            d["fastMode"] = FastMode; d["quality"] = Quality; d["bridgeDir"] = BridgeDir;
+            d["fastMode"] = FastMode; d["hideTray"] = HideTray; d["quality"] = Quality; d["bridgeDir"] = BridgeDir;
             for (int i = 0; i < 3; i++) { d["groq" + (i + 1)] = Seal(Groq[i]); d["gemini" + (i + 1)] = Seal(Gemini[i]); }
             string tmp = FilePath + ".tmp";
             File.WriteAllText(tmp, Json.Dump(d), new UTF8Encoding(false));
@@ -290,7 +292,13 @@ namespace QuickAnswerDesktop
             A("mode_auto", "АВТО", "AUTO", "AUTO");
             A("mode_test", "Тест", "Test", "Test");
             A("model", "Модель", "Modell", "Model");
-            A("prov_auto", "Авто (Groq → Gemini → ChatGPT → Haiku)", "Auto (Groq → Gemini → ChatGPT → Haiku)", "Auto (Groq → Gemini → ChatGPT → Haiku)");
+            A("prov_auto", "Авто (Groq → Gemini → ChatGPT → Haiku → умные → локальная)", "Auto (Groq → Gemini → ChatGPT → Haiku → schlaue)", "Auto (Groq → Gemini → ChatGPT → Haiku → smart)");
+            A("prov_codexpro", "ChatGPT умный (gpt-6.3-astra, дольше)", "ChatGPT schlau (gpt-6.3-astra, langsamer)", "ChatGPT smart (gpt-6.3-astra, slower)");
+            A("prov_codexsol", "GPT Sol (gpt-6.2-sol, дольше)", "GPT Sol (gpt-6.2-sol, langsamer)", "GPT Sol (gpt-6.2-sol, slower)");
+            A("prov_codexterra", "GPT Terra (gpt-6.1-terra, дольше)", "GPT Terra (gpt-6.1-terra, langsamer)", "GPT Terra (gpt-6.1-terra, slower)");
+            A("prov_localqwen", "Qwen3-VL локально (без интернета, легче)", "Qwen3-VL lokal (offline, leichter)", "Qwen3-VL local (offline, lighter)");
+            A("prov_sonnet", "Claude Sonnet (дольше)", "Claude Sonnet (langsamer)", "Claude Sonnet (slower)");
+            A("prov_opus", "Claude Opus (самый умный, дольше)", "Claude Opus (am klügsten, langsamer)", "Claude Opus (smartest, slower)");
             A("err_noprov", "Для выбранной модели нет ключа или моста. Выбери «Авто» или добавь ключ в «Настройках».",
                 "Für das gewählte Modell fehlt Schlüssel oder Bridge. Wähle «Auto» oder füge einen Schlüssel hinzu.",
                 "The chosen model has no key or bridge. Pick Auto or add a key in Settings.");
@@ -322,6 +330,11 @@ namespace QuickAnswerDesktop
             A("started", "Quick Answer запущен: Ctrl+Shift+1…4. Меню — значок в трее.",
                 "Quick Answer läuft: Strg+Umschalt+1…4. Menü: Tray-Symbol.",
                 "Quick Answer is running: Ctrl+Shift+1…4. Menu: tray icon.");
+            A("started_hidden", "Quick Answer запущен без значка: Ctrl+Shift+1…4. Меню — Ctrl+Shift+0.",
+                "Quick Answer läuft ohne Symbol: Strg+Umschalt+1…4. Menü: Strg+Umschalt+0.",
+                "Quick Answer is running without icon: Ctrl+Shift+1…4. Menu: Ctrl+Shift+0.");
+            A("hide_tray", "Без значка в трее (меню — Ctrl+Shift+0)", "Ohne Tray-Symbol (Menü: Strg+Umschalt+0)", "No tray icon (menu: Ctrl+Shift+0)");
+            A("tray_hidden", "Значок убран. Меню теперь — Ctrl+Shift+0.", "Symbol ausgeblendet. Menü jetzt: Strg+Umschalt+0.", "Icon hidden. Menu is now Ctrl+Shift+0.");
             A("imported", "Ключи взяты из браузера: ", "Schlüssel aus dem Browser übernommen: ", "Keys imported from the browser: ");
             A("nokeys_start", "Ключей нет — открой «Настройки» (значок в трее).", "Keine Schlüssel – öffne «Einstellungen» (Tray-Symbol).", "No keys — open Settings (tray icon).");
             // настройки
